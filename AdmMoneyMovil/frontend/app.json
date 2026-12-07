@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "Ventas",
+    "slug": "admmoney-mobile",
+    "version": "1.0.1",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#07080a"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Ventas necesita acceso a tu c\u00e1mara para tomar fotos a los tickets.",
+        "NSPhotoLibraryUsageDescription": "Ventas necesita acceso a tu galer\u00eda para escanear tickets.",
+        "NSPhotoLibraryAddUsageDescription": "Ventas necesita guardar comprobantes en tu galer\u00eda."
+      }
+    },
+    "android": {
+      "package": "com.admmoney.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#07080a"
+      },
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "READ_MEDIA_IMAGES",
+        "READ_MEDIA_VIDEO",
+        "READ_MEDIA_VISUAL_USER_SELECTED"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Ventas necesita acceso a tu galer\u00eda para escanear tickets.",
+          "cameraPermission": "Ventas necesita acceso a tu c\u00e1mara para tomar fotos a los tickets."
+        }
+      ],
+      "expo-asset",
+      "expo-font"
+    ],
+    "scheme": "admmoney"
+  }
+}
