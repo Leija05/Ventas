@@ -15,7 +15,6 @@ import { useThemeColors, radii, spacing } from '../../src/theme';
 import { DoubleBezelCard } from '../../src/components/ui/DoubleBezelCard';
 import { Button } from '../../src/components/ui/Button';
 import { BackendHeartbeat } from '../../src/components/ui/BackendHeartbeat';
-import { RomanticDedicationCard } from '../../src/components/ui/RomanticDedicationCard';
 import { SwipeTabWrapper } from '../../src/components/ui/SwipeTabWrapper';
 import { AmbientBackdrop } from '../../src/components/ui/AmbientBackdrop';
 import { useAppStore } from '../../src/stores/app.store';
@@ -89,7 +88,7 @@ export default function SettingsScreen() {
         setIsTesting(false);
         Alert.alert(
           '¡Sincronización Exitosa!',
-          `Conexión verificada con la nube en ${latency} ms.\n\nTodas tus ventas, recetas, gastos e inventario están al día.`
+          `Conexión verificada con la nube en ${latency} ms.\n\nTodas tus ventas, productos, gastos e inventario están al día.`
         );
       } else {
         setIsTesting(false);
@@ -133,7 +132,6 @@ export default function SettingsScreen() {
           </View>
 
           {/* DEDICATORIA ESPECIAL HECHA CON AMOR */}
-          <RomanticDedicationCard />
 
           {/* 1. SINCRONIZACIÓN Y CONEXIÓN A LA NUBE (LIMPIO, SIN URLS EXPUESTAS) */}
           <DoubleBezelCard style={styles.sectionCard}>
@@ -144,7 +142,7 @@ export default function SettingsScreen() {
                   <Text style={[styles.cardTitle, { color: colors.textMain }]}>Sincronización en la Nube</Text>
                 </View>
                 <Text style={[styles.cardSub, { color: colors.textDim }]}>
-                  Sincroniza en tiempo real tus ventas, recetas, pedidos y balance con la base de datos centralizada.
+                  Sincroniza en tiempo real tus ventas, productos, pedidos y balance con la base de datos centralizada.
                 </Text>
               </View>
               <BackendHeartbeat />
@@ -420,7 +418,7 @@ export default function SettingsScreen() {
                   </Text>
                 </View>
                 <Text style={[styles.cardSub, { color: colors.textDim }]}>
-                  Oculta las cifras de ganancia neta y balance de ingresos con asteriscos (••••) al mostrar el catálogo o recetas a terceros.
+                  Oculta las cifras de ganancia neta y balance de ingresos con asteriscos (••••) al mostrar el catálogo o productos a terceros.
                 </Text>
               </View>
               <Switch
@@ -441,7 +439,7 @@ export default function SettingsScreen() {
                   </Text>
                 </View>
                 <Text style={[styles.cardSub, { color: colors.textDim }]}>
-                  Indica con insignia roja cuando queden pocas porciones de harina, mantequilla o empaques.
+                  Indica con insignia roja cuando queden pocas porciones de harina, insumo o empaques.
                 </Text>
               </View>
               <Switch
@@ -504,7 +502,7 @@ export default function SettingsScreen() {
                   style={[styles.input, { backgroundColor: colors.bgTertiary, borderColor: colors.borderSubtle, color: colors.textMain }]}
                   value={tempBusinessName}
                   onChangeText={setTempBusinessName}
-                  placeholder="Ej: Lucky Cookies"
+                  placeholder="Ej: Burritos Don Pepe"
                   placeholderTextColor={colors.textDim}
                 />
 
@@ -543,7 +541,7 @@ export default function SettingsScreen() {
               <Text style={[styles.cardTitle, { color: colors.textMain }]}>Ventas</Text>
             </View>
             <Text style={[styles.cardSub, { color: colors.textDim }]}>
-              Versión {APP_CONFIG.APP_VERSION} • Sistema Financiero & Control de Repostería
+              Versión {APP_CONFIG.APP_VERSION} • Punto de venta
             </Text>
             <Text style={[styles.cardSub, { color: colors.textMuted, marginTop: 6 }]}>
               Base de datos en la nube conectada y sincronizada en tiempo real. Todas las funciones operan al 100%.

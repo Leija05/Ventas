@@ -15,12 +15,10 @@ PORT = int(os.getenv("PORT", "8000"))
 HOST = os.getenv("HOST", "0.0.0.0")
 
 # MongoDB configuration
-MONGO_URL = os.getenv("MONGO_URL", "mongodb+srv://Leija_Admin:fPUXn0QjUHKzfOXy@cluster0.jxwxczd.mongodb.net/")
-MONGO_DB_NAME = os.getenv("MONGO_DB", "AdMoney")
+MONGO_URL = os.getenv("MONGO_URL", "mongodb://localhost:27017")
+MONGO_DB_NAME = os.getenv("MONGO_DB", "MiPuesto")
 
-# Security & CORS
-JWT_SECRET = os.getenv("JWT_SECRET", "admmoney-super-secret-key-2026")
-JWT_ALGORITHM = "HS256"
+# CORS
 
 # AI Vision Configuration (Google Gemini)
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")

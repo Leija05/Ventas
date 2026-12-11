@@ -5,6 +5,7 @@ from datetime import datetime, date, timedelta
 from typing import List, Dict, Any, Optional
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
+from ...services.business_service import get_business
 from ...core.database import get_db, get_next_sequence
 from ...models.schemas import PublicOrderCreate, PublicOrderResponse
 
@@ -17,7 +18,7 @@ def generate_unique_folio() -> str:
 
 @router.get("/api/public/menu")
 def get_public_menu():
-    """Retorna el catálogo público de galletas activas para la web del cliente"""
+    """Retorna el menú público de productos activos para la web del cliente"""
     db = get_db()
     cookies = list(db.cookie_products.find({"is_active": True}, {"_id": 0}))
     return cookies
@@ -100,7 +101,7 @@ def create_public_order(data: PublicOrderCreate, request: Request):
         })
 
     if not items_list:
-        raise HTTPException(status_code=400, detail="Debes seleccionar al menos una galleta para ordenar.")
+        raise HTTPException(status_code=400, detail="Debes seleccionar al menos un producto para ordenar.")
 
     raw_subtotal = round(raw_subtotal, 2)
     total_cost = round(total_cost, 2)
@@ -198,7 +199,9 @@ def create_public_order(data: PublicOrderCreate, request: Request):
             default_line = settings_doc.get("defaultQrPhone", "phone1")
             target_wa = "".join(c for c in str(settings_doc.get(default_line, "")) if c.isdigit())
     if not target_wa or len(target_wa) < 10:
-        target_wa = "528123456789"
+        target_wa = "".join(c for c in get_business().get("phone", "") if c.isdigit())
+    if not target_wa or len(target_wa) < 10:
+        raise HTTPException(status_code=400, detail="El negocio aún no configura su número de WhatsApp.")
 
     if not target_wa.startswith("52") and len(target_wa) == 10:
         target_wa = "52" + target_wa
@@ -209,7 +212,7 @@ def create_public_order(data: PublicOrderCreate, request: Request):
     notes_block = f"\nNotas: {data.notes.strip()}" if data.notes and data.notes.strip() else ""
 
     wa_message = (
-        f"LUCKY COOKIES - PEDIDO EN LINEA\n"
+        f"{get_business()['name'].upper()} - PEDIDO EN LINEA\n"
         f"Confirmacion de Orden: {folio}\n\n"
         f"Cliente: {data.customer_name.strip()}\n"
         f"Telefono: {clean_phone}\n\n"
@@ -223,7 +226,7 @@ def create_public_order(data: PublicOrderCreate, request: Request):
         f"Fecha: {delivery_date}\n"
         f"Horario sugerido: {data.delivery_time}"
         f"{notes_block}\n\n"
-        f"Favor de confirmar este mensaje para hornear tu pedido."
+        f"Favor de confirmar este mensaje para preparar tu pedido."
     )
     wa_url = f"https://wa.me/{target_wa}?text={urllib.parse.quote(wa_message)}"
 
@@ -337,7 +340,7 @@ def serve_public_ordering_page(request: Request):
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Lucky Cookies — Menú y Pedidos en Línea</title>
+  <title>__BIZ_NAME__ — Menú y Pedidos en Línea</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -797,9 +800,9 @@ def serve_public_ordering_page(request: Request):
 <body>
 
   <header>
-    <div class="brand-eyebrow">Lucky Cookies &bull; Reposteria Artesanal</div>
-    <h1>Galletas y Postres</h1>
-    <div class="brand-tagline">Arma tu orden y recíbela recién horneada</div>
+    <div class="brand-eyebrow">__BIZ_NAME__</div>
+    <h1>__BIZ_SLOGAN__</h1>
+    <div class="brand-tagline">Arma tu pedido y recíbelo calientito</div>
   </header>
 
   <div class="container">
@@ -816,12 +819,12 @@ def serve_public_ordering_page(request: Request):
     </div>
 
     <div class="section-title">
-      <span>Nuestras Galletas</span>
+      <span>Nuestro Menú</span>
       <span id="unitsCount" style="font-size: 12px; color: var(--primary); font-weight: 800;">0 seleccionadas</span>
     </div>
 
     <div id="cookiesList">
-      <p style="text-align: center; color: var(--text-muted); padding: 30px 0;">Cargando catálogo delicioso...</p>
+      <p style="text-align: center; color: var(--text-muted); padding: 30px 0;">Cargando menú...</p>
     </div>
 
     <!-- Formulario de entrega -->
@@ -883,7 +886,7 @@ def serve_public_ordering_page(request: Request):
       <p class="modal-sub">Tu folio oficial de pedido es:</p>
       <div class="modal-folio-pill" id="modalFolio">#LK-0000</div>
       <p class="modal-desc">
-        Tu pedido ha sido guardado. Pulsa el botón de abajo para enviar el mensaje de confirmación por WhatsApp y enviarlo directamente al horno.
+        Tu pedido ha sido guardado. Pulsa el botón de abajo para enviar el mensaje de confirmación por WhatsApp y enviarlo directamente al cocina.
       </p>
       <a href="#" id="modalWaBtn" class="btn-wa-confirm" target="_blank">
         Abrir WhatsApp y Confirmar
@@ -899,7 +902,7 @@ def serve_public_ordering_page(request: Request):
 
     // Detectar endpoint API base
     const API_BASE = window.location.origin.includes('localhost:8081') || window.location.protocol === 'file:'
-      ? 'https://admmoney-backend.onrender.com'
+      ? 'http://localhost:8000'
       : '';
 
     // Cargar fecha de hoy por defecto
@@ -942,17 +945,17 @@ def serve_public_ordering_page(request: Request):
     function renderMenu() {
       const container = document.getElementById('cookiesList');
       if (!cookies.length) {
-        container.innerHTML = '<p style="text-align:center; padding:30px 0; color:var(--text-muted);">No hay galletas disponibles en este momento.</p>';
+        container.innerHTML = '<p style="text-align:center; padding:30px 0; color:var(--text-muted);">No hay productos disponibles en este momento.</p>';
         return;
       }
 
       container.innerHTML = cookies.map(c => `
         <div class="cookie-card" id="card-${c.id}">
-          <img class="cookie-img" src="${c.image_url || 'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=300&q=80'}" alt="${c.name}">
+          <img class="cookie-img" src="${c.image_url || 'data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20120%20120%27%3E%3Crect%20width=%27120%27%20height=%27120%27%20fill=%27%23FFEDD5%27/%3E%3Cpath%20d=%27M25%2062h70a35%2035%200%200%201-70%200z%27%20fill=%27%23F97316%27/%3E%3Crect%20x=%2720%27%20y=%2756%27%20width=%2780%27%20height=%278%27%20rx=%274%27%20fill=%27%23EA580C%27/%3E%3Cpath%20d=%27M50%2044c-6-8%206-10%200-18M64%2044c-6-8%206-10%200-18M78%2044c-6-8%206-10%200-18%27%20stroke=%27%23FDBA74%27%20stroke-width=%274%27%20fill=%27none%27%20stroke-linecap=%27round%27/%3E%3C/svg%3E'}" alt="${c.name}">
           <div class="cookie-info">
             <div>
               <div class="cookie-name">${c.name}</div>
-              <div class="cookie-desc">${c.description || 'Deliciosa galleta artesanal horneada con mantequilla pura.'}</div>
+              <div class="cookie-desc">${c.description || ''}</div>
             </div>
             <div class="cookie-bottom">
               <div class="cookie-price">$${Number(c.sale_price).toFixed(2)}</div>
@@ -1036,7 +1039,7 @@ def serve_public_ordering_page(request: Request):
       const finalTotal = Math.max(0, rawSubtotal - bestDiscount);
 
       // Actualizar UI
-      document.getElementById('unitsCount').innerText = `${totalUnits} ${totalUnits === 1 ? 'galleta' : 'galletas'}`;
+      document.getElementById('unitsCount').innerText = `${totalUnits} ${totalUnits === 1 ? 'producto' : 'productos'}`;
       document.getElementById('totalDisplay').innerText = `$${finalTotal.toFixed(2)} MXN`;
 
       const origEl = document.getElementById('origDisplay');
@@ -1088,7 +1091,7 @@ def serve_public_ordering_page(request: Request):
         }
       }
       if (!items.length) {
-        alert('Selecciona al menos una galleta para ordenar.');
+        alert('Selecciona al menos un producto para ordenar.');
         return;
       }
 
@@ -1146,4 +1149,7 @@ def serve_public_ordering_page(request: Request):
 </body>
 </html>
 """
+    import html as _html
+    biz = get_business()
+    html_content = html_content.replace("__BIZ_NAME__", _html.escape(biz["name"])).replace("__BIZ_SLOGAN__", _html.escape(biz["slogan"]))
     return HTMLResponse(content=html_content)

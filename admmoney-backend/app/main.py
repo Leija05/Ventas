@@ -4,11 +4,14 @@ from typing import Optional
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .core.config import CORS_ORIGINS, UPLOAD_DIR
 from .core.database import init_db
+from .services import license_service
+from .api.routers.business import router as business_router
 from .api.routers.expenses import router as expenses_router
 from .api.routers.cookies import router as cookies_router
 from .api.routers.orders import router as orders_router
@@ -27,11 +30,22 @@ async def lifespan(app: FastAPI):
     # Shutdown
 
 app = FastAPI(
-    title="Ventas API",
-    description="Backend API para administración de gastos generales, escaneo de tickets y mini negocio de galletas y repostería.",
+    title="MiPuesto API",
+    description="Backend API de punto de venta para puestos de comida: ventas, pedidos, gastos e inventario.",
     version="2.1.0",
     lifespan=lifespan
 )
+
+# Bloqueo por licencia. Se registra antes que CORS para que CORS lo envuelva.
+OPEN_PATHS = {"/health", "/api/health", "/api/license/status", "/api/license/activate"}
+
+@app.middleware("http")
+async def require_license(request: Request, call_next):
+    if request.method != "OPTIONS" and request.url.path not in OPEN_PATHS:
+        status = await run_in_threadpool(license_service.get_status)
+        if not status["active"]:
+            return JSONResponse(status_code=403, content={"detail": status["message"], "error": "LicenseRequired"})
+    return await call_next(request)
 
 # CORS configuration: allow_origin_regex matches any http/https origin (localhost, Expo, Render, Vercel)
 # without triggering browser violations of credential wildcards
@@ -62,6 +76,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
 
 # Include Routers
+app.include_router(business_router)
 app.include_router(expenses_router)
 app.include_router(cookies_router)
 app.include_router(orders_router)
@@ -77,7 +92,7 @@ app.include_router(public_orders_router)
 def health_check():
     return {
         "status": "healthy",
-        "service": "Ventas API",
+        "service": "MiPuesto API",
         "version": "2.1.0"
     }
 

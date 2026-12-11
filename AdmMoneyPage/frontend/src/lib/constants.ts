@@ -1,5 +1,5 @@
 export const EXPENSE_CATEGORIES = [
-  "Insumos Galletas",
+  "Insumos",
   "Empaques y Envíos",
   "Servicios y Luz",
   "Transporte",

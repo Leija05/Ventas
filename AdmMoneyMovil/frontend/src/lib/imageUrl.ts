@@ -27,7 +27,7 @@ export function resolveReceiptImageUrl(
   // Determine backend base url without /api suffix
   let rawHost = customBackendUrl || getApiHost() || APP_CONFIG.DEFAULT_API_HOST;
   if (!rawHost) {
-    rawHost = 'https://admmoney-backend.onrender.com';
+    rawHost = 'http://localhost:8000';
   }
   const base = rawHost.replace(/\/api\/?$/, '').replace(/\/+$/, '');
   const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;

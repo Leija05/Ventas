@@ -24,9 +24,9 @@ MERCHANT_KEYWORDS = [
 ]
 
 CATEGORY_RULES = {
-    "Insumos Galletas": [
-        "harina", "mantequilla", "chocolate", "chispas", "azucar", "huevo", "vainilla",
-        "nutella", "queso", "cacao", "canela", "avena", "nuez", "polvo para hornear",
+    "Insumos": [
+        "harina", "insumo", "chocolate", "chispas", "azucar", "huevo", "vainilla",
+        "nutella", "queso", "cacao", "canela", "avena", "nuez", "polvo para preparar",
         "bicarbonato", "levadura", "sal", "leche", "crema", "dulce de leche", "matcha"
     ],
     "Empaques y Envíos": [
@@ -162,7 +162,7 @@ def detect_category(text: str, items: List[ReceiptItem]) -> str:
         for kw in keywords:
             if kw in combined:
                 return category
-    return "Insumos Galletas"
+    return "Insumos"
 
 def parse_receipt_heuristics(raw_text: str) -> ReceiptScanResponse:
     merchant = detect_merchant(raw_text)
@@ -269,7 +269,7 @@ def scan_with_gemini(image_bytes: bytes, api_key: str) -> Optional[ReceiptScanRe
         '  "tax": 0.0,\n'
         '  "total_amount": 0.0,\n'
         '  "payment_method": "Efectivo",\n'
-        '  "suggested_category": "Insumos Galletas",\n'
+        '  "suggested_category": "Insumos",\n'
         '  "confidence": 0.98,\n'
         '  "raw_text": "Resumen de productos y total"\n'
         "}\n\n"
@@ -277,7 +277,7 @@ def scan_with_gemini(image_bytes: bytes, api_key: str) -> Optional[ReceiptScanRe
         "1. 'items': solo incluye productos o artículos reales comprados. NO agregues subtotales, iva, cambio, propina ni descuentos como si fueran productos.\n"
         "2. 'total_amount': debe ser el monto numérico final exacto a pagar en el ticket (ej: 214.90). NUNCA uses códigos postales (ej: 88120, 88277), folios, teléfonos ni números de tarjeta como total_amount. Si tienes dudas, debe ser igual a la suma de los precios en 'items'.\n"
         "3. 'payment_method': especifica si el ticket fue pagado con 'Efectivo', 'Tarjeta' (débito/crédito/visa/mastercard) o 'Transferencia'. Si no se menciona, usa 'Efectivo'.\n"
-        "4. 'suggested_category': clasifica según los productos en: 'Insumos Galletas', 'Empaques y Envíos', 'Servicios y Luz', 'Transporte', 'Supermercado', 'Hogar y Personales' u 'Otros Gastos'.\n"
+        "4. 'suggested_category': clasifica según los productos en: 'Insumos', 'Empaques y Envíos', 'Servicios y Luz', 'Transporte', 'Supermercado', 'Hogar y Personales' u 'Otros Gastos'.\n"
         "5. Devuelve ÚNICAMENTE el bloque JSON sin etiquetas markdown extras."
     )
 
@@ -382,7 +382,7 @@ def scan_with_gemini(image_bytes: bytes, api_key: str) -> Optional[ReceiptScanRe
                     subtotal=round(subtotal, 2),
                     tax=round(tax, 2),
                     items=extracted_items,
-                    suggested_category=str(parsed_data.get("suggested_category") or "Insumos Galletas"),
+                    suggested_category=str(parsed_data.get("suggested_category") or "Insumos"),
                     payment_method=detected_pay,
                     confidence=float(parsed_data.get("confidence", 0.98)),
                     raw_text=str(parsed_data.get("raw_text") or "Ticket analizado exitosamente con Gemini AI"),
@@ -455,7 +455,7 @@ def corroborate_ai_and_algorithm(
             subtotal=0.0,
             tax=0.0,
             items=[],
-            suggested_category="Insumos Galletas",
+            suggested_category="Insumos",
             payment_method="Efectivo",
             confidence=0.40,
             raw_text="No se detectó información legible en el ticket.",
@@ -527,7 +527,7 @@ def corroborate_ai_and_algorithm(
         subtotal=round(subtotal, 2),
         tax=round(tax, 2),
         items=corroborated_items,
-        suggested_category=ai_res.suggested_category or algo_res.suggested_category or "Insumos Galletas",
+        suggested_category=ai_res.suggested_category or algo_res.suggested_category or "Insumos",
         payment_method=final_payment,
         confidence=0.98,
         raw_text=f"Ticket corroborado con IA y Algoritmo OCR ({len(corroborated_items)} productos detectados)",

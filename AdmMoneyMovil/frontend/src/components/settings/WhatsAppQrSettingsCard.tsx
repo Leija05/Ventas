@@ -38,7 +38,7 @@ export const WhatsAppQrSettingsCard: React.FC = () => {
   const [qrDestinationMode, setQrDestinationMode] = useState<'web' | 'whatsapp'>('web');
 
   const [customMessage, setCustomMessage] = useState(
-    `¡Hola! Me gustaría hacer un pedido en ${businessName || 'Lucky Cookies'}.`
+    `¡Hola! Me gustaría hacer un pedido en ${businessName || 'Mi Puesto'}.`
   );
 
   // Sincronizar automáticamente cuando el store se rehidrate desde el almacenamiento persistente
@@ -54,7 +54,7 @@ export const WhatsAppQrSettingsCard: React.FC = () => {
   const cleanPhone = activePhone.replace(/\D/g, '');
 
   // Base URL para el portal web de pedidos en línea
-  const apiHost = process.env.EXPO_PUBLIC_API_URL || 'https://admmoney-backend.onrender.com';
+  const apiHost = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
   const cleanBaseUrl = apiHost.replace(/\/api\/?$/, '').replace(/\/+$/, '');
   const webOrderUrl = `${cleanBaseUrl}/pedir?phone=${cleanPhone}&line=${defaultQrPhone}`;
   const directWhatsAppUrl = buildWhatsAppLink(activePhone, customMessage);
@@ -143,13 +143,13 @@ export const WhatsAppQrSettingsCard: React.FC = () => {
     try {
       if (qrDestinationMode === 'web') {
         await Share.share({
-          title: `Menú en Línea y Pedidos en ${businessName || 'Lucky Cookies'}`,
-          message: `¡Haz tu pedido de galletas en ${businessName || 'Lucky Cookies'}!\n\nConsulta nuestro menú digital y arma tu pedido aquí:\n${webOrderUrl}`,
+          title: `Menú en Línea y Pedidos en ${businessName || 'Mi Puesto'}`,
+          message: `¡Haz tu pedido de productos en ${businessName || 'Mi Puesto'}!\n\nConsulta nuestro menú digital y arma tu pedido aquí:\n${webOrderUrl}`,
         });
       } else {
         await Share.share({
-          title: `Hacer Pedido en ${businessName || 'Lucky Cookies'} por WhatsApp`,
-          message: `¡Haz tu pedido de galletas por WhatsApp en ${businessName || 'Lucky Cookies'}!\n\n• Canal: ${activeLabel}\n• Teléfono: ${formatDisplayPhone(
+          title: `Hacer Pedido en ${businessName || 'Mi Puesto'} por WhatsApp`,
+          message: `¡Haz tu pedido de productos por WhatsApp en ${businessName || 'Mi Puesto'}!\n\n• Canal: ${activeLabel}\n• Teléfono: ${formatDisplayPhone(
             activePhone
           )}\n\nEnvíanos un mensaje haciendo clic aquí:\n${directWhatsAppUrl}`,
         });
@@ -471,7 +471,7 @@ export const WhatsAppQrSettingsCard: React.FC = () => {
 
         <Text style={[styles.qrInstructions, { color: colors.textDim }]}>
           {qrDestinationMode === 'web'
-            ? 'Tus clientes escanean este código y entran directamente a tu página web de Lucky Cookies (/pedir). Allí eligen galletas, ven fotos, llenan su formulario y al enviar se abre WhatsApp con su folio.'
+            ? 'Tus clientes escanean este código y entran directamente a tu página web de Lucky Cookies (/pedir). Allí eligen productos, ven fotos, llenan su formulario y al enviar se abre WhatsApp con su folio.'
             : 'Tus clientes escanean este código y se les abre el chat directo de WhatsApp con la línea configurada.'}
         </Text>
 

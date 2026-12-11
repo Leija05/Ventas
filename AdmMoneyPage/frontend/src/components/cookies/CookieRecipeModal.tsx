@@ -27,7 +27,7 @@ export const CookieRecipeModal: React.FC<CookieRecipeModalProps> = ({
   const currentTarget = editingCookie || initialData;
 
   const [name, setName] = useState('');
-  const [category, setCategory] = useState('Galletas Artesanales');
+  const [category, setCategory] = useState('Productos');
   const [description, setDescription] = useState('');
   const [salePrice, setSalePrice] = useState<string>('35');
   const [batchYield, setBatchYield] = useState<number>(16);
@@ -49,27 +49,22 @@ export const CookieRecipeModal: React.FC<CookieRecipeModalProps> = ({
 
     if (currentTarget) {
       setName(currentTarget.name || '');
-      setCategory(currentTarget.category || 'Galletas Artesanales');
+      setCategory(currentTarget.category || 'Productos');
       setDescription(currentTarget.description || '');
       setSalePrice(currentTarget.sale_price !== undefined ? String(currentTarget.sale_price) : '35');
       setBatchYield(currentTarget.batch_yield || 16);
       setWastePct(currentTarget.waste_pct !== undefined ? currentTarget.waste_pct : 2.0);
-      setImageUrl(currentTarget.image_url || 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=500&q=80');
+      setImageUrl(currentTarget.image_url || 'data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20120%20120%27%3E%3Crect%20width=%27120%27%20height=%27120%27%20fill=%27%23FFEDD5%27/%3E%3Cpath%20d=%27M25%2062h70a35%2035%200%200%201-70%200z%27%20fill=%27%23F97316%27/%3E%3Crect%20x=%2720%27%20y=%2756%27%20width=%2780%27%20height=%278%27%20rx=%274%27%20fill=%27%23EA580C%27/%3E%3Cpath%20d=%27M50%2044c-6-8%206-10%200-18M64%2044c-6-8%206-10%200-18M78%2044c-6-8%206-10%200-18%27%20stroke=%27%23FDBA74%27%20stroke-width=%274%27%20fill=%27none%27%20stroke-linecap=%27round%27/%3E%3C/svg%3E');
       setRecipeIngredients(currentTarget.ingredients ? [...currentTarget.ingredients] : []);
     } else {
       setName('');
-      setCategory('Galletas Artesanales');
+      setCategory('Productos');
       setDescription('');
       setSalePrice('35');
       setBatchYield(16);
       setWastePct(2.0);
-      setImageUrl('https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=500&q=80');
-      setRecipeIngredients([
-        { name: 'Harina de Trigo Especial', quantity: 40, unit: 'g', cost: 1.28 },
-        { name: 'Mantequilla sin Sal Gloria', quantity: 25, unit: 'g', cost: 4.62 },
-        { name: 'Chispas Chocolate Callebaut 54%', quantity: 25, unit: 'g', cost: 6.00 },
-        { name: 'Bolsas Kraft & Listón de Presentación', quantity: 1, unit: 'pza', cost: 0.90 }
-      ]);
+      setImageUrl('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20120%20120%27%3E%3Crect%20width=%27120%27%20height=%27120%27%20fill=%27%23FFEDD5%27/%3E%3Cpath%20d=%27M25%2062h70a35%2035%200%200%201-70%200z%27%20fill=%27%23F97316%27/%3E%3Crect%20x=%2720%27%20y=%2756%27%20width=%2780%27%20height=%278%27%20rx=%274%27%20fill=%27%23EA580C%27/%3E%3Cpath%20d=%27M50%2044c-6-8%206-10%200-18M64%2044c-6-8%206-10%200-18M78%2044c-6-8%206-10%200-18%27%20stroke=%27%23FDBA74%27%20stroke-width=%274%27%20fill=%27none%27%20stroke-linecap=%27round%27/%3E%3C/svg%3E');
+      setRecipeIngredients([]);
     }
   }, [currentTarget, isOpen]);
 
@@ -176,7 +171,7 @@ export const CookieRecipeModal: React.FC<CookieRecipeModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isEditing ? `Editar Receta: ${name || 'Galleta / Postre'}` : 'Nueva Receta de Galleta / Postre'}
+      title={isEditing ? `Editar Producto: ${name || 'Producto / Postre'}` : 'Nuevo Producto / Postre'}
       maxWidth="760px"
       footer={
         <>
@@ -189,7 +184,7 @@ export const CookieRecipeModal: React.FC<CookieRecipeModalProps> = ({
             disabled={isSubmitting || !name.trim() || !salePrice}
             type="submit"
           >
-            {isSubmitting ? 'Guardando...' : (isEditing ? 'Actualizar Receta' : 'Guardar Receta')}
+            {isSubmitting ? 'Guardando...' : (isEditing ? 'Actualizar Producto' : 'Guardar Producto')}
           </Button>
         </>
       }
@@ -198,12 +193,12 @@ export const CookieRecipeModal: React.FC<CookieRecipeModalProps> = ({
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.2fr', gap: '1rem' }}>
           <div className="form-group">
             <label className="form-label" style={{ fontWeight: 700, color: 'var(--text-main)' }}>
-              Nombre de la Galleta o Postre *
+              Nombre de la Producto o Postre *
             </label>
             <input
               type="text"
               className="form-input"
-              placeholder="Ej. Red Velvet Cheesecake, Chispas NY Style"
+              placeholder="Ej. Burrito de asada, Torta de milanesa"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -219,8 +214,8 @@ export const CookieRecipeModal: React.FC<CookieRecipeModalProps> = ({
               value={category}
               onChange={(e) => setCategory(e.target.value)}
             >
-              <option value="Galletas Artesanales">Galletas Artesanales</option>
-              <option value="Postres de Especialidad">Postres de Especialidad</option>
+              <option value="Productos">Productos</option>
+              <option value="Antojitos de Especialidad">Antojitos de Especialidad</option>
               <option value="Cheesecakes">Cheesecakes</option>
               <option value="Brownies & Blondies">Brownies & Blondies</option>
               <option value="Tartas & Pasteles">Tartas & Pasteles</option>
@@ -230,12 +225,12 @@ export const CookieRecipeModal: React.FC<CookieRecipeModalProps> = ({
 
         <div className="form-group">
           <label className="form-label" style={{ fontWeight: 700, color: 'var(--text-main)' }}>
-            Descripción Comercial / Resumen de Ingredientes
+            Descripción Comercial / Resumen de Insumos
           </label>
           <input
             type="text"
             className="form-input"
-            placeholder="Ej. Masa de mantequilla dorada, trozos de oreo y chispas semi-amargas 54%."
+            placeholder="Ej. Burrito de asada con frijoles, queso y salsa de la casa."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
@@ -259,7 +254,7 @@ export const CookieRecipeModal: React.FC<CookieRecipeModalProps> = ({
 
           <div className="form-group">
             <label className="form-label" style={{ fontWeight: 700, color: 'var(--text-main)' }}>
-              Rendimiento por Tanda (pzas) *
+              Rendimiento por Lote (pzas) *
             </label>
             <input
               type="number"
@@ -273,7 +268,7 @@ export const CookieRecipeModal: React.FC<CookieRecipeModalProps> = ({
 
           <div className="form-group">
             <label className="form-label" style={{ fontWeight: 700, color: 'var(--text-main)' }}>
-              Pérdida en Tazón (% paredes)
+              Merma (%)
             </label>
             <input
               type="number"
@@ -343,10 +338,10 @@ export const CookieRecipeModal: React.FC<CookieRecipeModalProps> = ({
         <div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.6rem' }}>
             <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-main)', margin: 0 }}>
-              Ingredientes de la Receta (para {batchYield} piezas)
+              Insumos de la Producto (para {batchYield} piezas)
             </h4>
             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-              {recipeIngredients.length} ingredientes agregados
+              {recipeIngredients.length} insumos agregados
             </span>
           </div>
 
@@ -378,7 +373,7 @@ export const CookieRecipeModal: React.FC<CookieRecipeModalProps> = ({
                     type="button"
                     onClick={() => handleRemoveIngredient(idx)}
                     style={{ background: 'none', border: 'none', color: 'var(--accent-rose)', cursor: 'pointer', padding: '3px', display: 'flex', alignItems: 'center' }}
-                    title="Quitar ingrediente"
+                    title="Quitar insumo"
                   >
                     <Trash2 size={16} />
                   </button>
@@ -395,7 +390,7 @@ export const CookieRecipeModal: React.FC<CookieRecipeModalProps> = ({
               onChange={handleStockIngSelect}
               style={{ fontSize: '0.8rem', padding: '0.5rem', background: 'var(--bg-card)' }}
             >
-              <option value="custom">✏️ Ingrediente manual...</option>
+              <option value="custom">✏️ Insumo manual...</option>
               {availableIngredients.map((ing) => (
                 <option key={ing.id} value={ing.id}>
                   {ing.name} (${ing.cost_per_unit}/{ing.unit})
@@ -405,7 +400,7 @@ export const CookieRecipeModal: React.FC<CookieRecipeModalProps> = ({
 
             <input
               type="text"
-              placeholder="Ingrediente"
+              placeholder="Insumo"
               className="form-input"
               value={newIngName}
               onChange={(e) => setNewIngName(e.target.value)}
@@ -448,7 +443,7 @@ export const CookieRecipeModal: React.FC<CookieRecipeModalProps> = ({
               type="button"
               onClick={handleAddIngredient}
               style={{ padding: '0.5rem 0.75rem' }}
-              title="Agregar ingrediente"
+              title="Agregar insumo"
             >
               <Plus size={16} />
             </Button>

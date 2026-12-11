@@ -93,7 +93,7 @@ function parseReceiptText(rawText: string): ReceiptScanResult {
   }
 
   // Detect category
-  let category = 'Insumos Galletas';
+  let category = 'Insumos';
   const lower = rawText.toLowerCase();
   if (/(bolsa|caja|kraft|liston|etiqueta|empaque|cinta)/i.test(lower)) {
     category = 'Empaques y Envíos';
@@ -101,7 +101,7 @@ function parseReceiptText(rawText: string): ReceiptScanResult {
     category = 'Servicios y Luz';
   } else if (/(gasolina|combustible|uber|didi|estacionamiento)/i.test(lower)) {
     category = 'Transporte';
-  } else if (/(despensa|super|jabon|papel|limpieza)/i.test(lower)) {
+  } else if (/(almacén|super|jabon|papel|limpieza)/i.test(lower)) {
     category = 'Hogar y Personales';
   }
 
@@ -178,7 +178,50 @@ function parseReceiptText(rawText: string): ReceiptScanResult {
   };
 }
 
+export interface LicenseStatus {
+  active: boolean;
+  install_code: string;
+  customer: string | null;
+  expires: string | null;
+  message: string;
+}
+
+export interface BusinessInfo {
+  name: string;
+  slogan: string;
+  phone: string;
+  logo: string;
+}
+
+async function licenseCall<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_HOST}${endpoint}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(typeof body?.detail === 'string' ? body.detail : 'No se pudo completar la operación.');
+  }
+  return body as T;
+}
+
 export class MobileApiService {
+  static getLicenseStatus(): Promise<LicenseStatus> {
+    return licenseCall<LicenseStatus>('/license/status');
+  }
+
+  static activateLicense(token: string): Promise<LicenseStatus> {
+    return licenseCall<LicenseStatus>('/license/activate', { method: 'POST', body: JSON.stringify({ token }) });
+  }
+
+  static getBusiness(): Promise<BusinessInfo> {
+    return licenseCall<BusinessInfo>('/business');
+  }
+
+  static saveBusiness(data: Partial<BusinessInfo>): Promise<BusinessInfo> {
+    return licenseCall<BusinessInfo>('/business', { method: 'PUT', body: JSON.stringify(data) });
+  }
+
   private static async request<T>(endpoint: string, options?: RequestInit): Promise<T> {
     const res = await fetch(`${API_HOST}${endpoint}`, {
       headers: {
@@ -241,7 +284,7 @@ export class MobileApiService {
       subtotal: 0.00,
       tax: 0.00,
       items: [],
-      suggested_category: 'Insumos Galletas',
+      suggested_category: 'Insumos',
       confidence: 0.50,
       raw_text: 'Ticket capturado. Puedes ingresar o ajustar el monto directamente.'
     };
@@ -349,7 +392,7 @@ export class MobileApiService {
     });
   }
 
-  // --- MINI NEGOCIO DE GALLETAS ---
+  // --- MINI NEGOCIO ---
   static async getCookies(): Promise<CookieProduct[]> {
     return this.request<CookieProduct[]>('/cookies/products');
   }

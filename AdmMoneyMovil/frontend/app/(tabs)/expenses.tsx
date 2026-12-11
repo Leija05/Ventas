@@ -32,7 +32,7 @@ import { useRouter } from 'expo-router';
 
 const CATEGORIES = [
   'Todas',
-  'Insumos Galletas',
+  'Insumos',
   'Empaques y Envíos',
   'Servicios y Luz',
   'Transporte',
@@ -133,11 +133,11 @@ export default function ExpensesScreen() {
   const totalSum = filtered.reduce((acc, curr) => acc + curr.amount, 0);
 
   const insumosSum = filtered
-    .filter((e) => e.category === 'Insumos Galletas' || e.expense_type === 'direct')
+    .filter((e) => e.category === 'Insumos' || e.expense_type === 'direct')
     .reduce((acc, curr) => acc + curr.amount, 0);
 
   const operativosSum = filtered
-    .filter((e) => e.category !== 'Insumos Galletas' && e.expense_type !== 'direct')
+    .filter((e) => e.category !== 'Insumos' && e.expense_type !== 'direct')
     .reduce((acc, curr) => acc + curr.amount, 0);
 
   const handleDuplicateExpense = async (exp: Expense) => {
@@ -306,7 +306,7 @@ export default function ExpensesScreen() {
                     colors={
                       cat === 'Todas'
                         ? ['#0284C7', '#0369A1']
-                        : cat.includes('Galletas')
+                        : cat.includes('Productos')
                         ? (gradients.amber as any)
                         : cat.includes('Empaques')
                         ? (gradients.purple as any)

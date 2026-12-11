@@ -34,6 +34,8 @@ import './styles/layout.css';
 import './styles/components.css';
 import './styles/features.css';
 
+import { BusinessProvider } from './context/BusinessContext';
+import { LicenseGate } from './components/license/LicenseGate';
 import { NotificationProvider, useNotifications } from './context/NotificationContext';
 
 const AppContent: React.FC = () => {
@@ -44,14 +46,14 @@ const AppContent: React.FC = () => {
 
   // Dark Mode Theme State ("Medio Apagado" - soft charcoal slate)
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    const saved = localStorage.getItem('admmoney_theme');
+    const saved = localStorage.getItem('mipuesto_theme');
     return saved === 'dark' ? 'dark' : 'light';
   });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     document.body.setAttribute('data-theme', theme);
-    localStorage.setItem('admmoney_theme', theme);
+    localStorage.setItem('mipuesto_theme', theme);
   }, [theme]);
 
   const handleToggleTheme = () => {
@@ -214,12 +216,12 @@ const AppContent: React.FC = () => {
     try {
       const created = await ApiService.createCookie(cookieData);
       setCookies((prev) => [...prev, created]);
-      notifySuccess('Receta Guardada', `"${created.name}" está lista para producción.`);
+      notifySuccess('Producto Guardado', `"${created.name}" está lista para producción.`);
       await fetchData();
     } catch (err: any) {
       showException({
-        title: 'Excepción al guardar receta',
-        message: 'Verifica los insumos e ingredientes de la receta.',
+        title: 'Excepción al guardar producto',
+        message: 'Verifica los insumos e insumos de el producto.',
         technicalDetail: err.stack || err.message,
         code: err.status || 500
       });
@@ -230,12 +232,12 @@ const AppContent: React.FC = () => {
     try {
       const updated = await ApiService.updateCookie(cookieId, cookieData);
       setCookies((prev) => prev.map((c) => (c.id === cookieId ? updated : c)));
-      notifySuccess('¡Receta Actualizada!', `Los costos y rendimiento de "${updated.name}" fueron recalculados.`);
+      notifySuccess('¡Producto Actualizado!', `Los costos y rendimiento de "${updated.name}" fueron recalculados.`);
       await fetchData();
     } catch (err: any) {
       showException({
-        title: 'Excepción al actualizar receta',
-        message: 'Verifica los insumos e ingredientes de la receta.',
+        title: 'Excepción al actualizar producto',
+        message: 'Verifica los insumos e insumos de el producto.',
         technicalDetail: err.stack || err.message,
         code: err.status || 500
       });
@@ -244,7 +246,7 @@ const AppContent: React.FC = () => {
 
   const handleDeleteCookie = async (id: number) => {
     const ok = await showConfirm({
-      title: '¿Dar de baja esta receta de galleta?',
+      title: '¿Dar de baja esta producto?',
       message: 'El producto dejará de estar disponible para nuevos pedidos y ventas en mostrador.',
       confirmText: 'Dar de baja',
       type: 'warning'
@@ -254,11 +256,11 @@ const AppContent: React.FC = () => {
     try {
       await ApiService.deleteCookie(id);
       setCookies((prev) => prev.filter((c) => c.id !== id));
-      notifySuccess('Receta retirada', 'El producto ha sido dado de baja.');
+      notifySuccess('Producto retirado', 'El producto ha sido dado de baja.');
       await fetchData();
     } catch (err: any) {
       showException({
-        title: 'Excepción al dar de baja receta',
+        title: 'Excepción al dar de baja producto',
         message: 'No fue posible retirar el producto del catálogo.',
         technicalDetail: err.stack || err.message,
         code: err.status || 500
@@ -352,7 +354,7 @@ const AppContent: React.FC = () => {
   const handleRecordStockPurchase = async (ingId: number, data: IngredientPurchasePayload) => {
     try {
       await ApiService.recordStockPurchase(ingId, data);
-      notifySuccess('¡Compra Guardada!', 'Se agregaron las existencias a tu despensa y se actualizó el costo.');
+      notifySuccess('¡Compra Guardada!', 'Se agregaron las existencias a tu almacén y se actualizó el costo.');
       await fetchData();
     } catch (err: any) {
       showException({
@@ -366,9 +368,9 @@ const AppContent: React.FC = () => {
 
   const handleDeleteIngredient = async (id: number) => {
     const ok = await showConfirm({
-      title: '¿Eliminar este ingrediente de tu despensa?',
-      message: 'Se removerá este elemento del almacén. Verifica que no lo utilices en recetas activas.',
-      confirmText: 'Sí, Eliminar Ingrediente',
+      title: '¿Eliminar este insumo de tu almacén?',
+      message: 'Se removerá este elemento del almacén. Verifica que no lo utilices en productos activos.',
+      confirmText: 'Sí, Eliminar Insumo',
       type: 'danger'
     });
     if (!ok) return;
@@ -376,12 +378,12 @@ const AppContent: React.FC = () => {
     try {
       await ApiService.deleteIngredient(id);
       setIngredients((prev) => prev.filter((i) => i.id !== id));
-      notifySuccess('Ingrediente Eliminado', 'Se quitó el ingrediente de tu despensa.');
+      notifySuccess('Insumo Eliminado', 'Se quitó el insumo de tu almacén.');
       await fetchData();
     } catch (err: any) {
       showException({
-        title: 'Error al eliminar ingrediente',
-        message: 'No fue posible eliminar el ingrediente del almacén.',
+        title: 'Error al eliminar insumo',
+        message: 'No fue posible eliminar el insumo del almacén.',
         technicalDetail: err.stack || err.message,
         code: err.status || 500
       });
@@ -391,7 +393,7 @@ const AppContent: React.FC = () => {
   const handleSaveOrder = async (orderData: Partial<Order>) => {
     try {
       await ApiService.createOrder(orderData);
-      notifySuccess('¡Pedido Registrado!', 'El pedido fue guardado y añadido a lo que debes hornear hoy.');
+      notifySuccess('¡Pedido Registrado!', 'El pedido fue guardado y añadido a lo que debes preparar hoy.');
       setOrdersRefreshKey((prev) => prev + 1);
       await fetchData();
     } catch (err: any) {
@@ -456,6 +458,7 @@ const AppContent: React.FC = () => {
             summary={summary}
             expenses={expenses}
             sales={sales}
+            cookies={cookies}
             onOpenScanner={() => setIsScannerModalOpen(true)}
             onOpenNewExpense={() => setIsExpenseModalOpen(true)}
             onOpenNewSale={() => {
@@ -631,9 +634,13 @@ const AppContent: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <NotificationProvider>
-      <AppContent />
-    </NotificationProvider>
+    <BusinessProvider>
+      <LicenseGate>
+        <NotificationProvider>
+          <AppContent />
+        </NotificationProvider>
+      </LicenseGate>
+    </BusinessProvider>
   );
 };
 

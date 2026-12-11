@@ -72,7 +72,7 @@ export const DailySummaryModal: React.FC<DailySummaryModalProps> = ({
   ).current;
 
   const handleShareWhatsApp = () => {
-    const bName = businessName || 'Lucky Cookies';
+    const bName = businessName || 'Mi Puesto';
     const lines = [
       `RESUMEN DEL DÍA - ${bName.toUpperCase()}`,
       `Fecha: ${summary.date}`,

@@ -17,8 +17,8 @@ export const APP_CONFIG = {
 
   // Repositorio oficial en GitHub para actualizaciones automáticas
   GITHUB_OWNER: 'Leija05',
-  GITHUB_REPO: 'AdmMoney',
-  GITHUB_RELEASES_URL: 'https://api.github.com/repos/Leija05/AdmMoney/releases/latest',
+  GITHUB_REPO: 'Ventas',
+  GITHUB_RELEASES_URL: 'https://api.github.com/repos/Leija05/Ventas/releases/latest',
 
   // Host por defecto del backend FastAPI (lee .env EXPO_PUBLIC_API_URL o usa localhost:8000)
   DEFAULT_API_HOST: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000',

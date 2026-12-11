@@ -3,7 +3,7 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import {
-  Cookie,
+  UtensilsCrossed as Cookie,
   Plus,
   ShoppingBag,
   TrendingUp,
@@ -80,30 +80,37 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
     return ing.type === ingFilter;
   });
 
+  const avgOf = (pick: (c: CookieProduct) => number) =>
+    cookies.length ? cookies.reduce((acc, c) => acc + (Number(pick(c)) || 0), 0) / cookies.length : 0;
+  const avgPrice = avgOf((c) => c.sale_price);
+  const avgCost = avgOf((c) => c.recipe_cost);
+  const avgProfit = avgPrice - avgCost;
+  const productMargin = avgPrice > 0 ? (avgProfit / avgPrice) * 100 : 0;
+
   return (
     <div>
       {/* Header */}
       <div className="page-header">
         <div>
           <div className="page-eyebrow">
-            <Cookie size={14} /> Repostería & Negocio
+            <Cookie size={14} /> Mi negocio
           </div>
-          <h1 className="page-title">Recetas, Galletas & Almacén</h1>
+          <h1 className="page-title">Productos & Almacén</h1>
           <p className="page-subtitle">
-            Calcula el costo de tus recetas, cuánto ganas por galleta y cuánto material tienes en tu despensa.
+            Calcula el costo de tus productos, cuánto ganas por producto y cuánto material tienes en tu almacén.
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
           {onOpenCapacity && (
             <Button variant="secondary" icon={<Layers size={15} color="var(--pastel-blue-text)" />} onClick={onOpenCapacity}>
-              ¿Cuánto puedo hornear?
+              ¿Cuánto puedo preparar?
             </Button>
           )}
 
           {onOpenScaler && (
             <Button variant="secondary" icon={<Scale size={15} color="#f97316" />} onClick={() => onOpenScaler()}>
-              Calculadora de Tandas
+              Calculadora de Lotes
             </Button>
           )}
 
@@ -119,27 +126,17 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
         </div>
       </div>
 
-      {/* Production & Pricing Architecture Callout Card */}
+      {/* Resumen de costos y ganancias, calculado con los productos registrados */}
       <Card style={{ marginBottom: '1.5rem', borderColor: 'rgba(245, 158, 11, 0.3)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Sparkles size={16} color="var(--accent-amber)" />
-              <h2 style={{ fontFamily: 'Outfit', fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
-                Costos y Ganancias por Galleta
-              </h2>
-            </div>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-              Rendimiento habitual: <strong style={{ color: 'var(--text-main)' }}>16 galletas por tanda</strong> • Masa en paredes del tazón: <strong style={{ color: 'var(--pastel-blue-text)' }}>2.0%</strong>
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <Badge variant="amber">Venta Individual: $35.00 MXN</Badge>
-            <Badge variant="emerald">Promoción 3 x $90.00 MXN</Badge>
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+          <Sparkles size={16} color="var(--accent-amber)" />
+          <h2 style={{ fontFamily: 'Outfit', fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
+            Costos y Ganancias por Producto
+          </h2>
         </div>
-
+        <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: '0 0 1rem' }}>
+          {cookies.length > 0 ? `Promedio de tus ${cookies.length} productos activos.` : 'Registra tu primer producto para ver aquí cuánto cuesta y cuánto ganas con cada uno.'}
+        </p>
         <div
           style={{
             display: 'grid',
@@ -151,39 +148,19 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
             border: '1px solid var(--border-subtle)'
           }}
         >
-          <div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: 700, textTransform: 'uppercase' }}>Ingredientes por Galleta</div>
-            <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--accent-rose-light)', fontFamily: 'Outfit', marginTop: '0.25rem' }}>
-              $6.77 <span style={{ fontSize: '0.8rem', color: 'var(--text-dim)' }}>MXN</span>
+          {[
+            { label: 'Precio de venta', value: avgPrice, color: 'var(--text-main)', note: 'Promedio' },
+            { label: 'Costo por producto', value: avgCost, color: '#fb7185', note: 'Insumos + empaque' },
+            { label: 'Ganancia por producto', value: avgProfit, color: 'var(--accent-emerald)', note: `${productMargin.toFixed(1)}% margen` },
+          ].map((m) => (
+            <div key={m.label}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: 700, textTransform: 'uppercase' }}>{m.label}</div>
+              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: m.color, fontFamily: 'Outfit', marginTop: '0.25rem' }}>
+                {cookies.length > 0 ? `$${m.value.toFixed(2)}` : '—'} <span style={{ fontSize: '0.8rem', color: 'var(--text-dim)' }}>MXN</span>
+              </div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{m.note}</div>
             </div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Mantequilla, harina, chispas</div>
-          </div>
-
-          <div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: 700, textTransform: 'uppercase' }}>Empaque Individual</div>
-            <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#f59e0b', fontFamily: 'Outfit', marginTop: '0.25rem' }}>
-              $2.90 <span style={{ fontSize: '0.8rem', color: 'var(--text-dim)' }}>MXN</span>
-            </div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Bolsa Kraft con ventana</div>
-          </div>
-
-          <div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: 700, textTransform: 'uppercase' }}>Costo Total Unitario</div>
-            <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#fb7185', fontFamily: 'Outfit', marginTop: '0.25rem' }}>
-              $9.67 <span style={{ fontSize: '0.8rem', color: 'var(--text-dim)' }}>MXN</span>
-            </div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Ingredientes + Empaque</div>
-          </div>
-
-          <div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: 700, textTransform: 'uppercase' }}>Ganancia Neta / u</div>
-            <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--accent-emerald)', fontFamily: 'Outfit', marginTop: '0.25rem' }}>
-              +$25.33 <span style={{ fontSize: '0.8rem', color: 'var(--text-dim)' }}>MXN</span>
-            </div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--accent-emerald-light)', fontWeight: 700 }}>
-              72.4% margen bruto
-            </div>
-          </div>
+          ))}
         </div>
       </Card>
 
@@ -195,7 +172,7 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
           style={{ padding: '0.5rem 1rem', fontSize: '0.9rem' }}
         >
           <Layers size={15} />
-          Nuestras Recetas ({cookies.length})
+          Mis productos ({cookies.length})
         </button>
         <button
           className={`nav-tab-btn ${subTab === 'ingredients' ? 'active' : ''}`}
@@ -203,7 +180,7 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
           style={{ padding: '0.5rem 1rem', fontSize: '0.9rem' }}
         >
           <Package size={15} />
-          Ingredientes & Despensa ({ingredients.length})
+          Insumos & Almacén ({ingredients.length})
         </button>
         <button
           className={`nav-tab-btn ${subTab === 'promotions' ? 'active' : ''}`}
@@ -245,7 +222,7 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
                     <div>
                       <span style={{ fontSize: '0.72rem', color: '#f59e0b', fontWeight: 700, textTransform: 'uppercase' }}>
-                        {cookie.category || 'Galleta Artesanal'}
+                        {cookie.category || 'Producto'}
                       </span>
                       <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: '2px 0 0 0', color: 'var(--text-main)' }}>
                         {cookie.name}
@@ -259,7 +236,7 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
                       {onEditCookie && (
                         <button
                           onClick={() => onEditCookie(cookie)}
-                          title="Editar Receta"
+                          title="Editar Producto"
                           style={{
                             background: 'none',
                             border: 'none',
@@ -276,7 +253,7 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
                       )}
                       <button
                         onClick={() => onDeleteCookie(cookie.id)}
-                        title="Eliminar galleta / postre"
+                        title="Eliminar producto / antojito"
                         style={{
                           background: 'none',
                           border: 'none',
@@ -312,7 +289,7 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
                     }}
                   >
                     <div>
-                      <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Costo Receta</div>
+                      <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Costo Producto</div>
                       <div style={{ fontWeight: 700, color: '#fb7185', fontSize: '0.95rem' }}>${cookie.recipe_cost.toFixed(2)}</div>
                     </div>
                     <div>
@@ -328,7 +305,7 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
                   {/* Ingredients Tags */}
                   <div style={{ marginBottom: '1rem' }}>
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.35rem', fontWeight: 600 }}>
-                      Ingredientes ({cookie.ingredients?.length || 0} items | Pérdida en tazón {cookie.waste_pct || 2}%):
+                      Insumos ({cookie.ingredients?.length || 0} items | Pérdida en tazón {cookie.waste_pct || 2}%):
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
                       {cookie.ingredients?.slice(0, 5).map((ing, idx) => (
@@ -363,7 +340,7 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
                       onClick={() => onOpenScaler(cookie.id)}
                       style={{ flex: 1, fontSize: '0.78rem', padding: '0.45rem' }}
                     >
-                      Calcular Tanda
+                      Calcular Lote
                     </Button>
                   )}
 
@@ -387,9 +364,9 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
         <Card>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
             <div>
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 800 }}>Inventario de Ingredientes & Despensa</h3>
+              <h3 style={{ fontSize: '1.2rem', fontWeight: 800 }}>Inventario de Insumos & Almacén</h3>
               <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)' }}>
-                Consulta cuánto tienes de cada ingrediente, su costo promedio y alertas cuando quede poco.
+                Consulta cuánto tienes de cada insumo, su costo promedio y alertas cuando quede poco.
               </p>
             </div>
 
@@ -424,7 +401,7 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
                     color: ingFilter === 'edible' ? '#FFFFFF' : 'var(--text-muted)'
                   }}
                 >
-                  Ingredientes
+                  Insumos
                 </button>
                 <button
                   onClick={() => setIngFilter('packaging')}
@@ -450,7 +427,7 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
               )}
 
               <Button variant="primary" icon={<Plus size={15} />} onClick={onOpenNewIngredient}>
-                Nuevo Ingrediente
+                Nuevo Insumo
               </Button>
             </div>
           </div>
@@ -459,7 +436,7 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
             <table className="expenses-table">
               <thead>
                 <tr>
-                  <th>Ingrediente</th>
+                  <th>Insumo</th>
                   <th>Tipo</th>
                   <th>Cantidad Actual</th>
                   <th>Aviso de Poco Stock</th>
@@ -539,7 +516,7 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
                           )}
                           <button
                             onClick={() => onDeleteIngredient(ing.id)}
-                            title="Eliminar ingrediente"
+                            title="Eliminar insumo"
                             style={{ background: 'none', border: 'none', color: '#fb7185', cursor: 'pointer', padding: '4px' }}
                           >
                             <Trash2 size={15} />
@@ -575,7 +552,7 @@ export const CookiesPage: React.FC<CookiesPageProps> = ({
               <thead>
                 <tr>
                   <th>Fecha</th>
-                  <th>Galleta / Producto</th>
+                  <th>Producto / Producto</th>
                   <th>Cantidad</th>
                   <th>Precio Venta</th>
                   <th>Costo Lote</th>

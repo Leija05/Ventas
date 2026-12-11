@@ -75,10 +75,10 @@ export const StockPurchaseModal: React.FC<StockPurchaseModalProps> = ({
             </div>
             <div>
               <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)' }}>
-                Registrar Compra de Ingredientes
+                Registrar Compra de Insumos
               </h3>
               <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Suma la cantidad a tu despensa y calcula automáticamente el nuevo costo promedio
+                Suma la cantidad a tu almacén y calcula automáticamente el nuevo costo promedio
               </p>
             </div>
           </div>
@@ -91,7 +91,7 @@ export const StockPurchaseModal: React.FC<StockPurchaseModalProps> = ({
           <div className="modal-body" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.1rem', maxHeight: '72vh', overflowY: 'auto' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.4rem', color: 'var(--text-main)' }}>
-                Ingrediente o Material
+                Insumo o Material
               </label>
               <select
                 value={ingredientId}

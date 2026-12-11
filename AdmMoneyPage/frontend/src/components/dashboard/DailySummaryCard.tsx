@@ -1,3 +1,4 @@
+import { useBusiness } from '../../context/BusinessContext';
 import React, { useState, useMemo } from 'react';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
@@ -21,10 +22,11 @@ interface DailySummaryCardProps {
 export const DailySummaryCard: React.FC<DailySummaryCardProps> = ({
   sales,
   expenses,
-  businessName = 'Lucky Cookies',
+  businessName = '',
   currency = 'MXN'
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const { business } = useBusiness();
 
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
 
@@ -78,7 +80,7 @@ export const DailySummaryCard: React.FC<DailySummaryCardProps> = ({
 
     const prodMap: Record<string, DailySummaryProduct> = {};
     for (const s of daySales) {
-      const name = s.cookie_name || 'Galleta';
+      const name = s.cookie_name || 'Producto';
       if (!prodMap[name]) {
         prodMap[name] = { name, quantity: 0, revenue: 0, profit: 0 };
       }
@@ -234,7 +236,7 @@ export const DailySummaryCard: React.FC<DailySummaryCardProps> = ({
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           summary={summary}
-          businessName={businessName}
+          businessName={businessName || business.name}
         />
       )}
     </>

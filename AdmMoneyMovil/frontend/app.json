@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Ventas",
-    "slug": "admmoney-mobile",
+    "name": "MiPuesto",
+    "slug": "mipuesto",
     "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -14,16 +14,17 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "Ventas necesita acceso a tu c\u00e1mara para tomar fotos a los tickets.",
-        "NSPhotoLibraryUsageDescription": "Ventas necesita acceso a tu galer\u00eda para escanear tickets.",
-        "NSPhotoLibraryAddUsageDescription": "Ventas necesita guardar comprobantes en tu galer\u00eda."
-      }
+        "NSCameraUsageDescription": "MiPuesto necesita acceso a tu c\u00e1mara para tomar fotos a los tickets.",
+        "NSPhotoLibraryUsageDescription": "MiPuesto necesita acceso a tu galer\u00eda para escanear tickets.",
+        "NSPhotoLibraryAddUsageDescription": "MiPuesto necesita guardar comprobantes en tu galer\u00eda."
+      },
+      "bundleIdentifier": "com.mipuesto.app"
     },
     "android": {
-      "package": "com.admmoney.app",
+      "package": "com.mipuesto.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#07080a"
+        "backgroundColor": "#F97316"
       },
       "permissions": [
         "CAMERA",
@@ -39,13 +40,13 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Ventas necesita acceso a tu galer\u00eda para escanear tickets.",
-          "cameraPermission": "Ventas necesita acceso a tu c\u00e1mara para tomar fotos a los tickets."
+          "photosPermission": "MiPuesto necesita acceso a tu galer\u00eda para escanear tickets.",
+          "cameraPermission": "MiPuesto necesita acceso a tu c\u00e1mara para tomar fotos a los tickets."
         }
       ],
       "expo-asset",
       "expo-font"
     ],
-    "scheme": "admmoney"
+    "scheme": "mipuesto"
   }
 }

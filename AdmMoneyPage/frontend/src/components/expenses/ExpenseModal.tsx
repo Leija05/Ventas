@@ -111,7 +111,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
           <input
             type="text"
             className="form-input"
-            placeholder="Ej. Harina y Mantequilla Costco, Gas para Horno"
+            placeholder="Ej. Carne y tortillas, Gas para cocina"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required

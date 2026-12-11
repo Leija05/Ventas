@@ -15,7 +15,7 @@ import {
   DailySummary,
   DailySummaryProduct
 } from '../lib/types';
-import { MobileApiService, setApiHost } from '../services/api';
+import { MobileApiService, setApiHost, LicenseStatus } from '../services/api';
 import { APP_CONFIG } from '../config/appConfig';
 import { checkAndSendOrderDeliveryNotification } from '../services/notificationService';
 import { triggerSaleCelebration } from './celebration.store';
@@ -25,7 +25,7 @@ const customStorage: StateStorage = {
     if (Platform.OS === 'web') {
       try {
         let val = typeof window !== 'undefined' ? window.localStorage.getItem(name) : null;
-        if (!val && name === 'admmoney_mobile_settings_v2' && typeof window !== 'undefined') {
+        if (!val && name === 'mipuesto_mobile_settings_v1' && typeof window !== 'undefined') {
           val = window.localStorage.getItem('admmoney_mobile_settings_v1');
         }
         return val;
@@ -38,7 +38,7 @@ const customStorage: StateStorage = {
       const fileUri = `${FileSystem.documentDirectory}${name}.json`;
       const fileInfo = await FileSystem.getInfoAsync(fileUri);
       if (!fileInfo.exists) {
-        if (name === 'admmoney_mobile_settings_v2') {
+        if (name === 'mipuesto_mobile_settings_v1') {
           const oldUri = `${FileSystem.documentDirectory}admmoney_mobile_settings_v1.json`;
           const oldInfo = await FileSystem.getInfoAsync(oldUri);
           if (oldInfo.exists) {
@@ -111,6 +111,13 @@ interface AppState {
   stockAlertsEnabled: boolean;
   orderRemindersEnabled: boolean;
   businessName: string;
+  businessSlogan: string;
+  businessLogo: string;
+  license: LicenseStatus | null;
+  licenseChecked: boolean;
+  loadLicense: () => Promise<void>;
+  activateLicense: (token: string) => Promise<void>;
+  loadBusiness: () => Promise<void>;
   ticketFooterText: string;
   privacyMode: boolean;
   autoCategorizeAi: boolean;
@@ -216,8 +223,35 @@ export const useAppStore = create<AppState>()(
   dailyClosingReminder: true,
   stockAlertsEnabled: true,
   orderRemindersEnabled: true,
-  businessName: 'Lucky Cookies',
-  ticketFooterText: '¡Gracias por endulzar tu día con nosotros!',
+  businessName: 'Mi Puesto',
+  businessSlogan: 'Comida y antojitos',
+  businessLogo: '',
+  license: null,
+  licenseChecked: false,
+  ticketFooterText: '¡Gracias por tu compra, vuelve pronto!',
+
+  loadLicense: async () => {
+    try {
+      const license = await MobileApiService.getLicenseStatus();
+      set({ license, licenseChecked: true });
+      if (license.active) await get().loadBusiness();
+    } catch {
+      set({ licenseChecked: true });
+    }
+  },
+  activateLicense: async (token: string) => {
+    const license = await MobileApiService.activateLicense(token);
+    set({ license });
+    await get().loadBusiness();
+  },
+  loadBusiness: async () => {
+    try {
+      const b = await MobileApiService.getBusiness();
+      set({ businessName: b.name, businessSlogan: b.slogan, businessLogo: b.logo });
+    } catch {
+      // se conserva lo último guardado en el teléfono
+    }
+  },
   privacyMode: false,
   autoCategorizeAi: true,
   monthlyGoal: 15000,
@@ -239,7 +273,10 @@ export const useAppStore = create<AppState>()(
       checkAndSendOrderDeliveryNotification(get().orders, true).catch(() => {});
     }
   },
-  setBusinessName: (businessName: string) => set({ businessName }),
+  setBusinessName: (businessName: string) => {
+    set({ businessName });
+    if (businessName.trim()) MobileApiService.saveBusiness({ name: businessName.trim() }).catch(() => {});
+  },
   setTicketFooterText: (ticketFooterText: string) => set({ ticketFooterText }),
   setPrivacyMode: (privacyMode: boolean) => set({ privacyMode }),
   setAutoCategorizeAi: (autoCategorizeAi: boolean) => set({ autoCategorizeAi }),
@@ -360,7 +397,7 @@ export const useAppStore = create<AppState>()(
     const created = await MobileApiService.registerSale(data);
     set((state) => ({ sales: [created, ...state.sales] }));
     get().loadAllData();
-    triggerSaleCelebration(created.total_revenue, '¡Venta Registrada!', `${data.quantity} galletas cobradas exitosamente`);
+    triggerSaleCelebration(created.total_revenue, '¡Venta Registrada!', `${data.quantity} productos cobrados exitosamente`);
     return created;
   },
 
@@ -640,7 +677,7 @@ export const useAppStore = create<AppState>()(
 
     const prodMap: Record<string, DailySummaryProduct> = {};
     for (const s of daySales) {
-      const name = s.cookie_name || 'Galleta';
+      const name = s.cookie_name || 'Producto';
       if (!prodMap[name]) {
         prodMap[name] = { name, quantity: 0, revenue: 0, profit: 0 };
       }
@@ -684,7 +721,7 @@ export const useAppStore = create<AppState>()(
   },
     }),
     {
-      name: 'admmoney_mobile_settings_v2',
+      name: 'mipuesto_mobile_settings_v1',
       storage: createJSONStorage(() => customStorage),
       partialize: (state) => ({
         theme: state.theme,
@@ -695,6 +732,8 @@ export const useAppStore = create<AppState>()(
         dailyClosingReminder: state.dailyClosingReminder,
         stockAlertsEnabled: state.stockAlertsEnabled,
         businessName: state.businessName,
+        businessSlogan: state.businessSlogan,
+        businessLogo: state.businessLogo,
         ticketFooterText: state.ticketFooterText,
         privacyMode: state.privacyMode,
         autoCategorizeAi: state.autoCategorizeAi,

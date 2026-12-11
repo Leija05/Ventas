@@ -17,6 +17,7 @@ import { Order, CookieProduct, Ingredient } from '../../lib/types';
 import { useThemeColors, radii, gradients } from '../../theme';
 import { DoubleBezelCard } from '../ui/DoubleBezelCard';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useAppStore } from '../../stores/app.store';
 
 interface BakingProductionModalProps {
   visible: boolean;
@@ -34,6 +35,7 @@ export const BakingProductionModal: React.FC<BakingProductionModalProps> = ({
   ingredients,
 }) => {
   const colors = useThemeColors();
+  const businessName = useAppStore((state) => state.businessName) || 'Mi Puesto';
   const isDark = colors.isDark;
   const screenHeight = Dimensions.get('window').height;
   const modalHeight = Math.min(screenHeight * 0.92, 850);
@@ -145,9 +147,9 @@ export const BakingProductionModal: React.FC<BakingProductionModalProps> = ({
       const currentVitrina = p.cookie.stock_vitrina || 0;
       // Faltantes para pedidos tras descontar lo que ya hay listo en vitrina
       const missingUnits = Math.max(0, p.orderedUnits - currentVitrina);
-      // Tandas requeridas para hornear lo faltante
+      // Lotes requeridas para preparar lo faltante
       const batches = missingUnits > 0 ? Math.ceil(missingUnits / yieldSize) : 0;
-      // Disponibilidad total tras hornear tandas
+      // Disponibilidad total tras preparar lotes
       const totalAvailable = currentVitrina + (batches * yieldSize);
       // Sobrante para mostrador tras entregar pedidos
       const remainingVitrina = totalAvailable - p.orderedUnits;
@@ -169,18 +171,26 @@ export const BakingProductionModal: React.FC<BakingProductionModalProps> = ({
   const totalTandas = productionPlan.reduce((acc, p) => acc + p.batchesNeeded, 0);
   const totalSurplus = productionPlan.reduce((acc, p) => acc + p.surplusUnits, 0);
 
-  // Calculate estimated ingredients for all tandas
+  // Insumos totales a preparar, sumando los de cada producto según sus lotes
   const estimatedIngredients = useMemo(() => {
-    // Standard artisanal bakery ratios per tanda of ~10 cookies (~650g total dough)
-    return [
-      { name: 'Mantequilla sin sal', amount: `${(totalTandas * 140).toFixed(0)} g`, note: 'A temperatura ambiente' },
-      { name: 'Harina de trigo todo uso', amount: `${(totalTandas * 210).toFixed(0)} g`, note: 'Tamizada con pizca de sal' },
-      { name: 'Azúcar mascabado / morena', amount: `${(totalTandas * 120).toFixed(0)} g`, note: 'Aporta humedad y textura' },
-      { name: 'Azúcar estándar / refinada', amount: `${(totalTandas * 60).toFixed(0)} g`, note: 'Fina' },
-      { name: 'Huevos enteros', amount: `${Math.max(1, totalTandas)} pza(s)`, note: 'Grado A a temp ambiente' },
-      { name: 'Chispas de Chocolate / Oreo', amount: `${(totalTandas * 160).toFixed(0)} g`, note: 'Trozos generosos' },
-    ];
-  }, [totalTandas]);
+    const totals = new Map<string, { name: string; qty: number; unit: string }>();
+    productionPlan.forEach((p) => {
+      if (p.batchesNeeded <= 0) return;
+      const units = p.batchesNeeded * p.batchYield;
+      (p.cookie.ingredients || []).forEach((ing) => {
+        const base = Number(ing.quantity) || 0;
+        const qty = p.cookie.is_unit_recipe === false ? base * p.batchesNeeded : base * units;
+        const key = `${ing.name}|${ing.unit}`;
+        const prev = totals.get(key);
+        totals.set(key, { name: ing.name, unit: ing.unit, qty: (prev?.qty || 0) + qty });
+      });
+    });
+    return Array.from(totals.values()).map((t) => ({
+      name: t.name,
+      amount: `${Number(t.qty.toFixed(2))} ${t.unit}`,
+      note: '',
+    }));
+  }, [productionPlan]);
 
   const toggleBatchChecked = (cookieId: number, batchNum: number) => {
     const key = `${cookieId}_${batchNum}`;
@@ -189,15 +199,15 @@ export const BakingProductionModal: React.FC<BakingProductionModalProps> = ({
 
   const handleSharePlan = async () => {
     const dateTitle = dateFilter === 'today_tomorrow' ? 'Hoy y Mañana' : 'Todos los Pendientes';
-    let text = `*PLAN DE HORNO & PRODUCCIÓN - LUCKY COOKIES*\n• Periodo: ${dateTitle}\n• Pedidos incluidos: ${targetOrders.length}\n• Galletas a entregar: ${totalCookiesToDeliver} pzas\n• Tandas a hornear: ${totalTandas} tandas\n• Sobrante para mostrador: +${totalSurplus} pzas\n\n`;
+    let text = `*PLAN DE PRODUCCIÓN - ${(businessName || 'MI PUESTO').toUpperCase()}*\n• Periodo: ${dateTitle}\n• Pedidos incluidos: ${targetOrders.length}\n• Productos a entregar: ${totalCookiesToDeliver} pzas\n• Lotes a preparar: ${totalTandas} lotes\n• Sobrante para mostrador: +${totalSurplus} pzas\n\n`;
 
-    text += `*--- DETALLE POR SABOR ---*\n`;
+    text += `*--- DETALLE POR PRODUCTO ---*\n`;
     productionPlan.forEach((p) => {
-      text += `• *${p.cookie.name}*: Hornear ${p.batchesNeeded} tanda(s) (${p.orderedUnits} pedido + ${p.surplusUnits} mostrador)\n`;
+      text += `• *${p.cookie.name}*: Preparar ${p.batchesNeeded} lote(s) (${p.orderedUnits} pedido + ${p.surplusUnits} mostrador)\n`;
       text += `  Clientes: ${p.customers.join(', ') || 'Varios'}\n`;
     });
 
-    text += `\n*--- INSUMOS BASE A DESCONGELAR / PESAR ---*\n`;
+    text += `\n*--- INSUMOS A PREPARAR ---*\n`;
     estimatedIngredients.forEach((ing) => {
       text += `• ${ing.name}: ${ing.amount}\n`;
     });
@@ -246,10 +256,10 @@ export const BakingProductionModal: React.FC<BakingProductionModalProps> = ({
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <Ionicons name="flame" size={20} color={colors.amberLight} />
-                  <Text style={[styles.title, { color: colors.textMain }]}>Plan de Horno de Hoy</Text>
+                  <Text style={[styles.title, { color: colors.textMain }]}>Plan de Cocina de Hoy</Text>
                 </View>
                 <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-                  Calculadora de tandas exactas y masa para optimizar tu producción.
+                  Calculadora de lotes exactas y masa para optimizar tu producción.
                 </Text>
               </View>
 
@@ -331,10 +341,10 @@ export const BakingProductionModal: React.FC<BakingProductionModalProps> = ({
               <DoubleBezelCard style={styles.emptyCard}>
                 <Ionicons name="checkmark-done-circle" size={42} color={colors.emeraldLight} />
                 <Text style={[styles.emptyTitle, { color: colors.textMain }]}>
-                  ¡Todo Listo en el Horno!
+                  ¡Todo Listo en el Cocina!
                 </Text>
                 <Text style={[styles.emptySub, { color: colors.textMuted }]}>
-                  No tienes pedidos pendientes de entrega para esta fecha. ¡Buen momento para hornear tanda libre para venta de mostrador!
+                  No tienes pedidos pendientes de entrega para esta fecha. ¡Buen momento para preparar lote libre para venta de mostrador!
                 </Text>
               </DoubleBezelCard>
             ) : (
@@ -355,7 +365,7 @@ export const BakingProductionModal: React.FC<BakingProductionModalProps> = ({
                       {totalTandas}
                     </Text>
                     <Text style={[styles.summaryPillLabel, { color: colors.amberLight }]}>
-                      Tandas de Horno
+                      Lotes de Cocina
                     </Text>
                   </View>
 
@@ -369,11 +379,11 @@ export const BakingProductionModal: React.FC<BakingProductionModalProps> = ({
                   </View>
                 </View>
 
-                {/* Section: Sabor por Sabor con Tandas y Checkboxes */}
+                {/* Section: Sabor por Sabor con Lotes y Checkboxes */}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, marginTop: 4 }}>
                   <Ionicons name="flame-outline" size={16} color={colors.amberLight} />
                   <Text style={[styles.sectionHeading, { color: colors.textMain, marginTop: 0 }]}>
-                    Tandas de Horno por Sabor
+                    Lotes de Cocina por Sabor
                   </Text>
                 </View>
 
@@ -410,7 +420,7 @@ export const BakingProductionModal: React.FC<BakingProductionModalProps> = ({
                         >
                           {planItem.batchesNeeded === 0
                             ? 'Cubierto en Vitrina'
-                            : `${planItem.batchesNeeded} ${planItem.batchesNeeded === 1 ? 'Tanda' : 'Tandas'}`}
+                            : `${planItem.batchesNeeded} ${planItem.batchesNeeded === 1 ? 'Lote' : 'Lotes'}`}
                         </Text>
                       </View>
                     </View>
@@ -505,7 +515,7 @@ export const BakingProductionModal: React.FC<BakingProductionModalProps> = ({
                                   },
                                 ]}
                               >
-                                Tanda #{batchNum} (+{planItem.batchYield} pzas) • {isDone ? 'Lista' : 'Pendiente'}
+                                Lote #{batchNum} (+{planItem.batchYield} pzas) • {isDone ? 'Lista' : 'Pendiente'}
                               </Text>
                             </TouchableOpacity>
                           );
@@ -519,7 +529,7 @@ export const BakingProductionModal: React.FC<BakingProductionModalProps> = ({
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, marginTop: 18 }}>
                   <Ionicons name="scale-outline" size={16} color={colors.brandLight} />
                   <Text style={[styles.sectionHeading, { color: colors.textMain, marginTop: 0 }]}>
-                    Insumos Base a Pesar / Descongelar
+                    Insumos a preparar
                   </Text>
                 </View>
 
@@ -537,7 +547,6 @@ export const BakingProductionModal: React.FC<BakingProductionModalProps> = ({
                     >
                       <View style={{ flex: 1 }}>
                         <Text style={[styles.ingName, { color: colors.textMain }]}>{ing.name}</Text>
-                        <Text style={[styles.ingNote, { color: colors.textDim }]}>{ing.note}</Text>
                       </View>
                       <View style={[styles.ingAmountBadge, { backgroundColor: colors.bgTertiary }]}>
                         <Text style={[styles.ingAmountText, { color: colors.brandText }]}>

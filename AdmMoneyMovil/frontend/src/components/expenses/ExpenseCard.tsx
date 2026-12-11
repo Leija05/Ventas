@@ -17,7 +17,7 @@ export const ExpenseCard: React.FC<ExpenseCardProps> = ({ expense, onPress, onLo
   const colors = useThemeColors();
 
   const getCategoryTheme = (cat: string) => {
-    if (cat.includes('Galletas')) {
+    if (cat.includes('Productos')) {
       return { icon: 'nutrition-outline' as const, bg: colors.amberBg, color: colors.amberText, border: colors.amberBorder };
     }
     if (cat.includes('Empaques')) {

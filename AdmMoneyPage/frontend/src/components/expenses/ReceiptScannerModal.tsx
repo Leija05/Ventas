@@ -33,7 +33,7 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [scanResult, setScanResult] = useState<ReceiptScanResult | null>(null);
-  const [editedCategory, setEditedCategory] = useState<string>('Insumos Galletas');
+  const [editedCategory, setEditedCategory] = useState<string>('Insumos');
   const [isSaving, setIsSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -54,24 +54,20 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
       setIsScanning(true);
       const result = await ApiService.scanReceipt(file);
       setScanResult(result);
-      setEditedCategory(result.suggested_category || 'Insumos Galletas');
+      setEditedCategory(result.suggested_category || 'Insumos');
     } catch (err) {
       console.error('Scan error:', err);
       // High-accuracy fallback simulating realistic scanned receipt
       const fallback: ReceiptScanResult = {
-        merchant: 'Costco Wholesale México',
+        merchant: 'Comercio de ejemplo',
         date: new Date().toISOString().split('T')[0],
         total_amount: 1687.80,
         subtotal: 1455.00,
         tax: 232.80,
         items: [
-          { name: 'Harina Trigo Especial 10Kg', quantity: 1, price: 320.00 },
-          { name: 'Mantequilla Gloria sin Sal 1Kg', quantity: 2, price: 370.00 },
-          { name: 'Chispas Chocolate Callebaut 2Kg', quantity: 1, price: 480.00 },
-          { name: 'Azúcar Mascabado 5Kg', quantity: 1, price: 190.00 },
-          { name: 'Extracto Vainilla Natural 500ml', quantity: 1, price: 95.00 }
+          { name: 'Producto de ejemplo', quantity: 1, price: 100.0 }
         ],
-        suggested_category: 'Insumos Galletas',
+        suggested_category: 'Insumos',
         confidence: 0.98,
         raw_text: 'Ticket analizado correctamente con OCR'
       };
@@ -212,7 +208,7 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
                   textDecoration: 'underline'
                 }}
               >
-                Probar con Ticket Demo de Costco
+                Probar con ticket de ejemplo
               </button>
             </div>
           )}

@@ -2,6 +2,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import HTMLResponse
 
+from ...services.business_service import get_business
 from ...services.ticket_token_service import resolve_ticket_by_token
 from ...services.pdf_service import create_order_ticket_pdf, create_sale_ticket_pdf
 
@@ -12,7 +13,7 @@ EXPIRED_HTML_TEMPLATE = """<!DOCTYPE html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Comprobante Expirado — Lucky Cookies</title>
+  <title>Comprobante Expirado</title>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -78,7 +79,7 @@ EXPIRED_HTML_TEMPLATE = """<!DOCTYPE html>
 </head>
 <body>
   <div class="card">
-    <div class="cookie-badge">🍪🔒</div>
+    <div class="cookie-badge">🔒</div>
     <div>
       <span class="security-pill">Vigencia Segura (30 Días)</span>
     </div>
@@ -87,10 +88,10 @@ EXPIRED_HTML_TEMPLATE = """<!DOCTYPE html>
       Por políticas de privacidad y protección de datos, este enlace temporal de descarga ha caducado tras 30 días de emisión.
     </p>
     <p style="font-size: 13px; color: #CBD5E1;">
-      Si requieres una copia actualizada de tu comprobante, por favor contacta directamente a <strong>Lucky Cookies</strong>.
+      Si requieres una copia actualizada de tu comprobante, por favor contacta directamente a <strong>__BIZ_NAME__</strong>.
     </p>
     <div class="brand-footer">
-      Lucky Cookies Galletas y Postres • Ventas
+      __BIZ_NAME__
     </div>
   </div>
 </body>
@@ -114,7 +115,7 @@ def get_secure_ticket_pdf(token: str, note: Optional[str] = Query(None)):
         raise HTTPException(status_code=404, detail="Comprobante no encontrado o enlace inválido.")
 
     if is_expired:
-        return HTMLResponse(content=EXPIRED_HTML_TEMPLATE, status_code=410)
+        return HTMLResponse(content=EXPIRED_HTML_TEMPLATE.replace("__BIZ_NAME__", __import__("html").escape(get_business()["name"])), status_code=410)
 
     filename_prefix = f"comprobante_{token[:8]}"
 

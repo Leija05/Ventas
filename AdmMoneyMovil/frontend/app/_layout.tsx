@@ -9,6 +9,7 @@ import { useFonts } from 'expo-font';
 import { Ionicons } from '@expo/vector-icons';
 import { ConfirmationModal } from '../src/components/ui/ConfirmationModal';
 import { ThemeTransitionOverlay } from '../src/components/ui/ThemeTransitionOverlay';
+import { ActivationScreen } from '../src/components/license/ActivationScreen';
 import { confirmAction } from '../src/stores/confirmation.store';
 
 // Global polyfill: replaces native system dialogs with the custom ConfirmationModal
@@ -84,6 +85,9 @@ export default function RootLayout() {
     ionicons: require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf'),
   });
   const loadAllData = useAppStore((state) => state.loadAllData);
+  const loadLicense = useAppStore((state) => state.loadLicense);
+  const license = useAppStore((state) => state.license);
+  const licenseChecked = useAppStore((state) => state.licenseChecked);
   const colors = useThemeColors();
 
   useEffect(() => {
@@ -105,14 +109,28 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    loadAllData();
-  }, [loadAllData]);
+    loadLicense();
+  }, [loadLicense]);
+
+  const isActive = !!license?.active;
+  useEffect(() => {
+    if (isActive) loadAllData();
+  }, [isActive, loadAllData]);
 
   // Prevent children from mounting before fonts are loaded so that icon sets don't mount in uninitialized empty state
-  if (!fontsLoaded && !fontError) {
+  if ((!fontsLoaded && !fontError) || !licenseChecked) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bgPrimary, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator size="large" color={colors.brand} />
+      </View>
+    );
+  }
+
+  if (!isActive) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bgPrimary }}>
+        <StatusBar style={colors.isDark ? 'light' : 'dark'} />
+        <ActivationScreen />
       </View>
     );
   }

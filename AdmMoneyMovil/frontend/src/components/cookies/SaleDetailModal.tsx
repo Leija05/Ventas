@@ -20,6 +20,7 @@ import { CookieSale } from '../../lib/types';
 import { Ionicons } from '@expo/vector-icons';
 import { WhatsAppTicketModal } from '../ui/WhatsAppTicketModal';
 import { confirmAction } from '../../stores/confirmation.store';
+import { useAppStore } from '../../stores/app.store';
 
 interface SaleDetailModalProps {
   visible: boolean;
@@ -35,6 +36,9 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
   onDeleteSale,
 }) => {
   const colors = useThemeColors();
+  const businessName = useAppStore((state) => state.businessName) || 'Mi Puesto';
+  const businessLogo = useAppStore((state) => state.businessLogo);
+  const businessSlogan = useAppStore((state) => state.businessSlogan);
   const isDark = colors.isDark;
   const [isWhatsAppOpen, setIsWhatsAppOpen] = useState(false);
 
@@ -159,11 +163,11 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                 {/* Brand header with Logo & Company name */}
                 <View style={styles.receiptHeader}>
                   <Image
-                    source={require('../../../assets/lucky_cookies_logo.png')}
+                    source={businessLogo ? { uri: businessLogo } : require('../../../assets/icon.png')}
                     style={styles.brandLogo}
                   />
                   <Text style={[styles.brandTitle, { color: isDark ? '#F8FAFC' : '#0F172A', textAlign: 'center' }]}>
-                    Lucky Cookies{'\n'}Galletas y Postres
+                    {businessName}{'\n'}{businessSlogan}
                   </Text>
                   <Text style={[styles.receiptSub, { color: isDark ? '#94A3B8' : '#64748B' }]}>
                     Ticket Oficial de Venta

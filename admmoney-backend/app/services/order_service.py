@@ -164,7 +164,7 @@ class OrderService:
         for it in order_dict.get("items", []):
             cookie_id = it.get("product_id")
             cookie = db.cookie_products.find_one({"id": cookie_id})
-            cookie_name = cookie["name"] if cookie else it.get("product_name", "Galleta")
+            cookie_name = cookie["name"] if cookie else it.get("product_name", "Producto")
             recipe_cost = float(cookie["recipe_cost"]) if cookie else float(it.get("unit_cost", 0.0))
             sale_id = get_next_sequence("cookie_sales")
             qty = int(it.get("quantity", 1))
@@ -377,7 +377,7 @@ class OrderService:
     @staticmethod
     def _deduct_stock_for_order(order: Dict[str, Any]):
         """
-        Deduce automáticamente del inventario los gramos y empaques consumidos según la receta.
+        Deduce automáticamente del inventario los gramos y empaques consumidos según el producto.
         """
         db = get_db()
         items = order.get("items", [])
@@ -397,7 +397,7 @@ class OrderService:
                 raw_qty = float(ing.get("quantity", 0.0))
                 required_total = raw_qty * qty if is_unit_recipe else (raw_qty / batch_yield) * qty
 
-                # Descontar del ingrediente correspondiente
+                # Descontar del insumo correspondiente
                 db.cookie_ingredients.update_one(
                     {"name": {"$regex": f"^{ing_name}", "$options": "i"}},
                     {"$inc": {"stock_quantity": -round(required_total, 2)}}

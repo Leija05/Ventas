@@ -5,7 +5,7 @@ import {
   BarChart3,
   TrendingUp,
   PieChart as PieIcon,
-  Cookie,
+  UtensilsCrossed as Cookie,
   DollarSign,
   Award,
   Sparkles
@@ -27,7 +27,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({ summary, cookies, 
   const totalExp = Object.values(categoryTotals).reduce((a, b) => a + b, 0) || 1;
 
   const categoryColors: Record<string, string> = {
-    'Insumos Galletas': '#f59e0b',
+    'Insumos': '#f59e0b',
     'Empaques y Envíos': '#8b5cf6',
     'Servicios y Luz': '#06b6d4',
     'Transporte': '#3b82f6',
@@ -56,7 +56,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({ summary, cookies, 
           </div>
           <h1 className="page-title">Reportes y Gráficas de Ganancias</h1>
           <p className="page-subtitle">
-            Descubre cuáles son tus galletas más vendidas y en qué estás gastando tu dinero.
+            Descubre cuáles son tus productos más vendidas y en qué estás gastando tu dinero.
           </p>
         </div>
       </div>
@@ -68,7 +68,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({ summary, cookies, 
           <Card>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
               <div>
-                <h3 style={{ fontSize: '1.2rem', fontWeight: 800 }}>Rentabilidad & Ventas por Tipo de Galleta</h3>
+                <h3 style={{ fontSize: '1.2rem', fontWeight: 800 }}>Rentabilidad & Ventas por Tipo de Producto</h3>
                 <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)' }}>
                   Comparativa de unidades vendidas y ganancia neta generada
                 </p>
@@ -117,7 +117,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({ summary, cookies, 
                     </div>
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '0.4rem' }}>
-                      <span>{item.units_sold} galletas vendidas</span>
+                      <span>{item.units_sold} productos vendidos</span>
                       <span>Total cobrado: ${item.revenue.toFixed(2)} MXN</span>
                     </div>
                   </div>
@@ -190,7 +190,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({ summary, cookies, 
       {/* Grid 2: Unit Economics Comparison Matrix */}
       <Card>
         <div style={{ marginBottom: '1.25rem' }}>
-          <h3 style={{ fontSize: '1.2rem', fontWeight: 800 }}>Matriz de Costo Unitario vs Ganancia por Galleta</h3>
+          <h3 style={{ fontSize: '1.2rem', fontWeight: 800 }}>Matriz de Costo Unitario vs Ganancia por Producto</h3>
           <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)' }}>
             ¿Cuánto cuesta producir cada pieza versus el retorno directo en bolsillo?
           </p>

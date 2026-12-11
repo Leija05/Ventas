@@ -27,11 +27,11 @@ export const DailySummaryModal: React.FC<DailySummaryModalProps> = ({
   isOpen,
   onClose,
   summary,
-  businessName = 'Lucky Cookies'
+  businessName = ''
 }) => {
   const handleShareWhatsApp = () => {
     const lines = [
-      `RESUMEN DEL DÍA - ${businessName.toUpperCase()}`,
+      `RESUMEN DEL DÍA - ${(businessName || 'MI PUESTO').toUpperCase()}`,
       `Fecha: ${summary.date}`,
       '----------------------------------------',
       `Ventas Totales: $${summary.total_revenue.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`,

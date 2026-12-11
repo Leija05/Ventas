@@ -58,7 +58,7 @@ export const BatchScalerModal: React.FC<BatchScalerModalProps> = ({
         (it) => `• ${it.name}: ${it.required_quantity} ${it.unit} ${!it.is_sufficient ? `[⚠️ FALTA: ${it.missing_quantity} ${it.unit}]` : '✓'}`
       ),
       `----------------------------------------------`,
-      `Costo Ingredientes: $${result.estimated_total_cost} | Venta: $${result.projected_revenue} | Ganancia: $${result.projected_profit}`
+      `Costo Insumos: $${result.estimated_total_cost} | Venta: $${result.projected_revenue} | Ganancia: $${result.projected_profit}`
     ];
     navigator.clipboard.writeText(lines.join('\n'));
     setCopied(true);
@@ -75,10 +75,10 @@ export const BatchScalerModal: React.FC<BatchScalerModalProps> = ({
             </div>
             <div>
               <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)' }}>
-                Calculadora de Tandas & Pesos
+                Calculadora de Lotes & Pesos
               </h3>
               <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Calcula los gramos exactos de cada ingrediente según las piezas que vas a hornear
+                Calcula los gramos exactos de cada insumo según las piezas que vas a preparar
               </p>
             </div>
           </div>
@@ -92,7 +92,7 @@ export const BatchScalerModal: React.FC<BatchScalerModalProps> = ({
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.4rem', color: 'var(--text-main)' }}>
-                Selecciona Galleta / Postre
+                Selecciona Producto / Postre
               </label>
               <select
                 value={selectedCookieId}
@@ -110,7 +110,7 @@ export const BatchScalerModal: React.FC<BatchScalerModalProps> = ({
 
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.4rem', color: 'var(--text-main)' }}>
-                ¿Cuántas piezas vas a hornear?
+                ¿Cuántas piezas vas a preparar?
               </label>
               <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                 <input
@@ -176,7 +176,7 @@ export const BatchScalerModal: React.FC<BatchScalerModalProps> = ({
                 </span>
               </div>
               <div style={{ padding: '0.85rem', background: 'var(--bg-secondary)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
-                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', display: 'block' }}>Costo Ingredientes</span>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', display: 'block' }}>Costo Insumos</span>
                 <span style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--accent-amber)' }}>
                   ${result.estimated_total_cost}
                 </span>
@@ -200,7 +200,7 @@ export const BatchScalerModal: React.FC<BatchScalerModalProps> = ({
           {result && !result.can_fulfill_from_stock && (
             <div style={{ padding: '0.8rem 1rem', background: 'var(--pastel-rose-bg)', border: '1px solid var(--pastel-rose-border)', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'var(--pastel-rose-text)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '1.25rem' }}>
               <AlertTriangle size={18} />
-              <span>Te faltan algunos ingredientes en despensa para esta cantidad. Revisa los renglones en rojo.</span>
+              <span>Te faltan algunos insumos en almacén para esta cantidad. Revisa los renglones en rojo.</span>
             </div>
           )}
 
@@ -209,7 +209,7 @@ export const BatchScalerModal: React.FC<BatchScalerModalProps> = ({
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
               <thead>
                 <tr style={{ background: 'var(--bg-secondary)', textAlign: 'left', borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
-                  <th style={{ padding: '0.7rem 0.9rem', fontWeight: 700 }}>Ingrediente</th>
+                  <th style={{ padding: '0.7rem 0.9rem', fontWeight: 700 }}>Insumo</th>
                   <th style={{ padding: '0.7rem 0.9rem', textAlign: 'right', fontWeight: 700 }}>Pesar en Báscula</th>
                   <th style={{ padding: '0.7rem 0.9rem', textAlign: 'right', fontWeight: 700 }}>Costo Estimado</th>
                   <th style={{ padding: '0.7rem 0.9rem', textAlign: 'right', fontWeight: 700 }}>Disponible en Almacén</th>
