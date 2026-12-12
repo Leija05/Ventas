@@ -21,7 +21,7 @@ interface MonthlyGoalCardProps {
 export const MonthlyGoalCard: React.FC<MonthlyGoalCardProps> = ({ currentProfit }) => {
   const colors = useThemeColors();
   const isDark = colors.isDark;
-  const { monthlyGoal, setMonthlyGoal, currency, privacyMode } = useAppStore();
+  const { monthlyGoal, setMonthlyGoal, currency, privacyMode, businessName } = useAppStore();
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [tempGoal, setTempGoal] = useState(String(monthlyGoal || 15000));
@@ -127,7 +127,7 @@ export const MonthlyGoalCard: React.FC<MonthlyGoalCardProps> = ({ currentProfit 
               <Text style={[styles.modalTitle, { color: colors.textMain }]}>Definir Meta Mensual</Text>
             </View>
             <Text style={[styles.modalSubtitle, { color: colors.textMuted }]}>
-              ¿Cuánto te gustaría ganar en ganancia limpia este mes con Lucky Cookies?
+              ¿Cuánto te gustaría ganar en ganancia limpia este mes con {businessName || 'tu negocio'}?
             </Text>
 
             <View style={styles.inputWrap}>

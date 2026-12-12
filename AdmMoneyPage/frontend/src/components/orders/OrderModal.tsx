@@ -35,10 +35,10 @@ export const OrderModal: React.FC<OrderModalProps> = ({
   const [items, setItems] = useState<OrderItem[]>([
     {
       product_id: cookies[0]?.id || 1,
-      product_name: cookies[0]?.name || 'Galleta Artesanal',
+      product_name: cookies[0]?.name || 'Producto',
       quantity: 6,
       unit_price: cookies[0]?.sale_price || 35.0,
-      unit_cost: cookies[0]?.recipe_cost || 9.67,
+      unit_cost: cookies[0]?.recipe_cost || 0,
       subtotal: (cookies[0]?.sale_price || 35.0) * 6,
       notes: ''
     }
@@ -348,7 +348,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
                 <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>
-                  Galletas / Productos del Pedido
+                  Productos / Productos del Pedido
                 </label>
                 <button
                   type="button"

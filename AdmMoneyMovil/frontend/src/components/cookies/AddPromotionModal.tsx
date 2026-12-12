@@ -237,7 +237,7 @@ export const AddPromotionModal: React.FC<AddPromotionModalProps> = ({
                 style={[styles.input, { backgroundColor: isDark ? '#242936' : '#F8F9FA', borderColor: isDark ? '#2A303C' : '#E5E7EB', color: isDark ? '#F1F3F7' : '#181A1F' }]}
                 value={name}
                 onChangeText={setName}
-                placeholder="Ej. Trío Dulce, Docena Consentida..."
+                placeholder="Ej. Combo Familiar, 2x1..."
                 placeholderTextColor={colors.textDim}
               />
             </View>
@@ -261,7 +261,7 @@ export const AddPromotionModal: React.FC<AddPromotionModalProps> = ({
                 style={[styles.input, { backgroundColor: isDark ? '#242936' : '#F8F9FA', borderColor: isDark ? '#2A303C' : '#E5E7EB', color: isDark ? '#F1F3F7' : '#181A1F' }]}
                 value={description}
                 onChangeText={setDescription}
-                placeholder="Ej. Lleva 3 galletas por solo $90 MXN"
+                placeholder="Ej. Lleva 3 productos por solo $90 MXN"
                 placeholderTextColor={colors.textDim}
               />
             </View>
@@ -363,7 +363,7 @@ export const AddPromotionModal: React.FC<AddPromotionModalProps> = ({
               <View style={styles.typeRow}>
                 {[
                   { key: 'all_products' as PromoScope, label: 'Todo el Menú' },
-                  { key: 'specific_products' as PromoScope, label: 'Galletas Específicas' },
+                  { key: 'specific_products' as PromoScope, label: 'Productos Específicas' },
                   { key: 'order_total' as PromoScope, label: 'Total del Pedido' },
                 ].map((item) => {
                   const isActive = targetType === item.key;

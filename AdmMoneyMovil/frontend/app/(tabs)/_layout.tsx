@@ -186,7 +186,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="cookies"
         options={{
-          title: 'Galletas',
+          title: 'Productos',
           tabBarIcon: ({ focused }) => (
             <View
               style={[

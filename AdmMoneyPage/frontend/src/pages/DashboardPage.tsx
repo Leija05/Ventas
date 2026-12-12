@@ -5,7 +5,7 @@ import { Badge } from '../components/ui/Badge';
 import {
   TrendingUp,
   TrendingDown,
-  Cookie,
+  UtensilsCrossed as Cookie,
   Receipt,
   ScanLine,
   Plus,
@@ -25,14 +25,14 @@ import {
   Shield,
   Wallet
 } from 'lucide-react';
-import { OverallSummary, Expense, CookieSale } from '../lib/types';
-import { RomanticDedicationCard } from '../components/ui/RomanticDedicationCard';
+import { OverallSummary, Expense, CookieSale, CookieProduct } from '../lib/types';
 import { DailySummaryCard } from '../components/dashboard/DailySummaryCard';
 
 interface DashboardPageProps {
   summary: OverallSummary | null;
   expenses: Expense[];
   sales: CookieSale[];
+  cookies?: CookieProduct[];
   onOpenScanner: () => void;
   onOpenNewExpense: () => void;
   onOpenNewSale: () => void;
@@ -47,6 +47,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   summary,
   expenses,
   sales,
+  cookies = [],
   onOpenScanner,
   onOpenNewExpense,
   onOpenNewSale,
@@ -56,6 +57,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   onOpenStockPurchase,
   onNavigateTab
 }) => {
+  const star = cookies.find((c) => c.name === summary?.top_selling_cookie) || cookies[0];
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
 
   const totalExpenses = expenses.length > 0 ? expenses.reduce((acc, e) => acc + (e.amount || 0), 0) : (summary?.total_all_expenses ?? 0);
@@ -92,7 +94,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
           <h1 className="page-title">Ventas, Pedidos & Ganancias</h1>
           <p className="page-subtitle">
-            Control claro del dinero que entra, lo que apartas para comprar ingredientes y tu ganancia limpia.
+            Control claro del dinero que entra, lo que apartas para comprar insumos y tu ganancia limpia.
           </p>
         </div>
 
@@ -154,7 +156,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               ${reinvestmentFund.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
             <p style={{ margin: '0.5rem 0 0 0', fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
-              Capital reservado para reposición de harina, mantequilla y empaques
+              Capital reservado para reposición de insumos y empaques
             </p>
           </div>
         </div>
@@ -174,7 +176,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               ${operationalExpenses.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
             <p style={{ margin: '0.5rem 0 0 0', fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
-              Luz CFE, gas de horno, gasolina de reparto y publicidad
+              Luz CFE, gas de cocina, gasolina de reparto y publicidad
             </p>
           </div>
         </div>
@@ -222,12 +224,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <div style={{ display: 'flex', gap: '0.6rem' }}>
               {onOpenScaler && (
                 <Button variant="secondary" icon={<Scale size={14} color="var(--pastel-peach-text)" />} onClick={() => onOpenScaler()}>
-                  Calculadora de Tandas
+                  Calculadora de Lotes
                 </Button>
               )}
               {onOpenCapacity && (
                 <Button variant="secondary" icon={<Layers size={14} color="var(--pastel-blue-text)" />} onClick={onOpenCapacity}>
-                  ¿Cuánto puedo hornear?
+                  ¿Cuánto puedo preparar?
                 </Button>
               )}
             </div>
@@ -240,7 +242,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 <span style={{ width: '24px', height: '24px', borderRadius: '50%', background: 'var(--pastel-blue-bg)', color: 'var(--pastel-blue-text)', fontWeight: 800, fontSize: '0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--pastel-blue-border)' }}>
                   1
                 </span>
-                <strong style={{ fontSize: '0.9rem', color: 'var(--text-main)' }}>Compras de Ingredientes</strong>
+                <strong style={{ fontSize: '0.9rem', color: 'var(--text-main)' }}>Compras de Insumos</strong>
               </div>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 0.75rem 0', lineHeight: 1.4 }}>
                 Sube foto del ticket o anota la compra ➔ Se suman al almacén y se calcula el costo promedio.
@@ -272,7 +274,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 <strong style={{ fontSize: '0.9rem', color: 'var(--text-main)' }}>Anotar Pedidos</strong>
               </div>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 0.75rem 0', lineHeight: 1.4 }}>
-                Anota el cliente, fecha y galletas ➔ Genera el ticket para enviar por WhatsApp en 1 clic.
+                Anota el cliente, fecha y productos ➔ Genera el ticket para enviar por WhatsApp en 1 clic.
               </p>
               <div style={{ display: 'flex', gap: '0.4rem' }}>
                 {onOpenNewOrder && (
@@ -301,7 +303,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 <strong style={{ fontSize: '0.9rem', color: 'var(--text-main)' }}>Entrega & Descuento de Stock</strong>
               </div>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 0.75rem 0', lineHeight: 1.4 }}>
-                Al marcar pedido como "Completado" ➔ Se descuentan automáticamente los ingredientes usados.
+                Al marcar pedido como "Completado" ➔ Se descuentan automáticamente los insumos usados.
               </p>
               <button
                 onClick={() => onNavigateTab('orders')}
@@ -382,7 +384,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             >
               <div>
                 <span style={{ fontSize: '0.725rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-dim)', letterSpacing: '0.08em' }}>
-                  Ingresos por Galletas
+                  Ingresos por Productos
                 </span>
                 <div className="tabular-nums" style={{ fontFamily: 'JetBrains Mono', fontWeight: 800, fontSize: '1.4rem', color: 'var(--pastel-peach-text)', marginTop: '0.25rem' }}>
                   +${cookieRevenue.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -431,7 +433,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           <Card>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
               <span className="page-eyebrow" style={{ marginBottom: 0 }}>
-                <Cookie size={13} /> Joya de la Casa
+                <Cookie size={13} /> Producto estrella
               </span>
               <Badge variant="amber">Top 1 Ventas</Badge>
             </div>
@@ -449,32 +451,32 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 }}
               >
                 <img
-                  src="https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=300&q=80"
-                  alt="Galleta Estrella"
+                  src="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20120%20120%27%3E%3Crect%20width=%27120%27%20height=%27120%27%20fill=%27%23FFEDD5%27/%3E%3Cpath%20d=%27M25%2062h70a35%2035%200%200%201-70%200z%27%20fill=%27%23F97316%27/%3E%3Crect%20x=%2720%27%20y=%2756%27%20width=%2780%27%20height=%278%27%20rx=%274%27%20fill=%27%23EA580C%27/%3E%3Cpath%20d=%27M50%2044c-6-8%206-10%200-18M64%2044c-6-8%206-10%200-18M78%2044c-6-8%206-10%200-18%27%20stroke=%27%23FDBA74%27%20stroke-width=%274%27%20fill=%27none%27%20stroke-linecap=%27round%27/%3E%3C/svg%3E"
+                  alt="Producto Estrella"
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
               </div>
 
               <h3 style={{ fontFamily: 'Outfit', fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
-                {summary?.top_selling_cookie || 'Chispas Clásicas NY'}
+                {star?.name || summary?.top_selling_cookie || 'Aún sin productos'}
               </h3>
               <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                Receta insigne con chocolate belga y alta rotación.
+                El producto que más se vende en tu negocio.
               </p>
 
               {/* Unit Economics 3-column breakdown */}
               <div className="unit-economics-box" style={{ marginTop: '1.25rem' }}>
                 <div className="unit-economics-item">
-                  <div className="unit-economics-label">Costo Lote</div>
-                  <div className="unit-economics-val" style={{ color: 'var(--accent-rose-light)' }}>$9.50</div>
+                  <div className="unit-economics-label">Costo</div>
+                  <div className="unit-economics-val" style={{ color: 'var(--accent-rose-light)' }}>{star ? `$${Number(star.recipe_cost || 0).toFixed(2)}` : '—'}</div>
                 </div>
                 <div className="unit-economics-item">
                   <div className="unit-economics-label">P. Venta</div>
-                  <div className="unit-economics-val" style={{ color: 'var(--accent-amber-light)' }}>$35.00</div>
+                  <div className="unit-economics-val" style={{ color: 'var(--accent-amber-light)' }}>{star ? `$${Number(star.sale_price || 0).toFixed(2)}` : '—'}</div>
                 </div>
                 <div className="unit-economics-item">
                   <div className="unit-economics-label">Margen</div>
-                  <div className="unit-economics-val" style={{ color: 'var(--accent-emerald-light)' }}>+$25.50</div>
+                  <div className="unit-economics-val" style={{ color: 'var(--accent-emerald-light)' }}>{star ? `+$${(Number(star.sale_price || 0) - Number(star.recipe_cost || 0)).toFixed(2)}` : '—'}</div>
                 </div>
               </div>
 
@@ -484,7 +486,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 onClick={onOpenNewSale}
                 style={{ width: '100%', marginTop: '1rem' }}
               >
-                Vender Esta Galleta
+                Vender este producto
               </Button>
             </div>
           </Card>
@@ -568,7 +570,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <div style={{ display: 'flex', justifyContent: 'center', gap: '2.5rem', marginTop: '1.5rem', fontSize: '0.8rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'var(--accent-emerald)', boxShadow: '0 0 8px var(--accent-emerald)' }} />
-                <span style={{ color: 'var(--text-main)', fontWeight: 700 }}>Ventas Galletas</span>
+                <span style={{ color: 'var(--text-main)', fontWeight: 700 }}>Ventas Productos</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'var(--accent-rose)', boxShadow: '0 0 8px var(--accent-rose)' }} />
@@ -635,7 +637,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     <PackageCheck size={18} />
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-main)' }}>Galletas Despachadas</div>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-main)' }}>Productos Despachadas</div>
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Unidades entregadas en el periodo</div>
                   </div>
                 </div>
@@ -661,7 +663,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   </div>
                   <div>
                     <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-main)' }}>Catálogo Activo</div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Recetas en producción continua</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Productos en producción continua</div>
                   </div>
                 </div>
                 <Button
@@ -669,7 +671,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   onClick={() => onNavigateTab('cookies')}
                   style={{ fontSize: '0.775rem', padding: '0.4rem 0.9rem' }}
                 >
-                  Ver Recetas
+                  Ver Productos
                 </Button>
               </div>
             </div>
@@ -793,9 +795,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </Card>
         </div>
       </div>
-
-      {/* Dedicatoria Especial de Amor y Apoyo */}
-      <RomanticDedicationCard />
     </div>
   );
 };

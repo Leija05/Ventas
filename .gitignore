@@ -1,5 +1,5 @@
 # ==============================================================================
-# ADM MONEY — REPOSITORIO COMPLETO (.gitignore)
+# MIPUESTO — REPOSITORIO COMPLETO (.gitignore)
 # Protege contraseñas, variables de entorno, dependencias y archivos compilados
 # ==============================================================================
 
@@ -96,7 +96,7 @@ uploads/
 temp_uploads/
 receipts/
 admmoney-backend/uploads/
-admmoney-backend/admmoney.db
+admmoney-backend/mipuesto.db
 
 # ------------------------------------------------------------------------------
 # 3. NODE.JS / WEB (VITE & REACT) & MÓVIL (REACT NATIVE / EXPO)

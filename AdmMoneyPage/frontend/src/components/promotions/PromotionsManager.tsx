@@ -77,7 +77,7 @@ export const PromotionsManager: React.FC<PromotionsManagerProps> = ({
     if (rawSubtotal < currentPromo.min_order_amount) {
       simReason = `Monto mínimo de compra: $${currentPromo.min_order_amount.toFixed(2)}`;
     } else if (eligibleUnits < currentPromo.min_quantity) {
-      simReason = `Faltan ${currentPromo.min_quantity - eligibleUnits} galletas participantes para activar`;
+      simReason = `Faltan ${currentPromo.min_quantity - eligibleUnits} productos participantes para activar`;
     } else {
       isSimApplicable = true;
       if (currentPromo.promo_type === 'combo_fixed_price') {
@@ -188,7 +188,7 @@ export const PromotionsManager: React.FC<PromotionsManagerProps> = ({
             <Tag size={40} color="var(--text-muted)" style={{ margin: '0 auto 1rem' }} />
             <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Aún no has creado promociones</h3>
             <p style={{ color: 'var(--text-muted)', maxWidth: '400px', margin: '0.5rem auto 1.5rem' }}>
-              Crea combos como 3x$90, descuentos por docena o 2x1 para atraer más clientes e incrementar tus ventas.
+              Crea combos como combos 2x1, descuentos por docena o 2x1 para atraer más clientes e incrementar tus ventas.
             </p>
             <Button variant="primary" icon={<Plus size={16} />} onClick={onOpenCreate}>
               Crear mi primera promoción
@@ -298,7 +298,7 @@ export const PromotionsManager: React.FC<PromotionsManagerProps> = ({
                     <span style={{ color: 'var(--text-muted)' }}>Aplica a:</span>
                     <strong style={{ color: 'var(--text-main)' }}>
                       {promo.target_type === 'all_products' && 'Todo el Menú'}
-                      {promo.target_type === 'specific_products' && `${promo.target_product_ids?.length || 0} Galletas Específicas`}
+                      {promo.target_type === 'specific_products' && `${promo.target_product_ids?.length || 0} Productos Específicas`}
                       {promo.target_type === 'order_total' && 'Total del Pedido'}
                     </strong>
                     {promo.min_quantity > 1 && (

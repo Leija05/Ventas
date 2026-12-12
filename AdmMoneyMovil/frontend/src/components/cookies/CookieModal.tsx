@@ -33,14 +33,12 @@ export interface CookieModalProps {
   onUpdateCookie?: (id: number, data: Partial<CookieProduct>) => Promise<any>;
 }
 
-// Insumos base calibrados para UNA SOLA GALLETA
+// Insumos base para UNA pieza
 const DEFAULT_UNIT_INGREDIENTS: RecipeIngredientItem[] = [
-  { name: 'Masa Base & Mantequilla', quantity: 25, unit: 'g', cost: 2.20 },
-  { name: 'Chispas de Chocolate Belga', quantity: 15, unit: 'g', cost: 1.80 },
-  { name: 'Azúcar & Esencia Vainilla', quantity: 10, unit: 'g', cost: 0.50 },
+  { name: 'Insumo principal', quantity: 1, unit: 'pza', cost: 0 },
 ];
 
-const PRESET_IMAGE_URL = 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?w=500&auto=format&fit=crop&q=60';
+const PRESET_IMAGE_URL = 'data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20120%20120%27%3E%3Crect%20width=%27120%27%20height=%27120%27%20fill=%27%23FFEDD5%27/%3E%3Cpath%20d=%27M25%2062h70a35%2035%200%200%201-70%200z%27%20fill=%27%23F97316%27/%3E%3Crect%20x=%2720%27%20y=%2756%27%20width=%2780%27%20height=%278%27%20rx=%274%27%20fill=%27%23EA580C%27/%3E%3Cpath%20d=%27M50%2044c-6-8%206-10%200-18M64%2044c-6-8%206-10%200-18M78%2044c-6-8%206-10%200-18%27%20stroke=%27%23FDBA74%27%20stroke-width=%274%27%20fill=%27none%27%20stroke-linecap=%27round%27/%3E%3C/svg%3E';
 const TANDA_PRESETS = [6, 12, 16, 20, 24, 30, 48];
 
 export const CookieModal: React.FC<CookieModalProps> = ({
@@ -62,14 +60,14 @@ export const CookieModal: React.FC<CookieModalProps> = ({
   // Tab State
   const [activeTab, setActiveTab] = useState<'recipe' | 'scaler' | 'promos' | 'info'>('recipe');
 
-  // Form Fields (Base = 1 SOLA GALLETA)
+  // Form Fields (Base = 1 pieza)
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [ingredientCost, setIngredientCost] = useState('4.50'); // Insumo para 1 galleta
-  const [packagingCost, setPackagingCost] = useState('2.00');   // Empaque para 1 galleta
-  const [salePrice, setSalePrice] = useState('35.00');          // Precio de 1 galleta
-  const [standardBatchYield, setStandardBatchYield] = useState('16'); // Tanda estándar informativa
-  const [simTandaQty, setSimTandaQty] = useState('12');         // Tanda activa en el simulador
+  const [ingredientCost, setIngredientCost] = useState('4.50'); // Insumo para 1 producto
+  const [packagingCost, setPackagingCost] = useState('2.00');   // Empaque para 1 producto
+  const [salePrice, setSalePrice] = useState('35.00');          // Precio de 1 producto
+  const [standardBatchYield, setStandardBatchYield] = useState('16'); // Lote estándar informativa
+  const [simTandaQty, setSimTandaQty] = useState('12');         // Lote activa en el simulador
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [ingredients, setIngredients] = useState<RecipeIngredientItem[]>([]);
 
@@ -158,7 +156,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
     }
   }, [visible, cookie]);
 
-  // Derived unit economics (1 SOLA GALLETA)
+  // Derived unit economics (1 pieza)
   const ingCostNum = Math.max(0, parseFloat(ingredientCost) || 0);
   const packCostNum = Math.max(0, parseFloat(packagingCost) || 0);
   const unitCostTotal = ingCostNum + packCostNum;
@@ -167,7 +165,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
   const marginPct = priceNum > 0 ? (profitPerCookie / priceNum) * 100 : 0;
   const roiPct = unitCostTotal > 0 ? (profitPerCookie / unitCostTotal) * 100 : 0;
 
-  // Tanda escalador numbers
+  // Lote escalador numbers
   const tandaNum = Math.max(1, parseInt(simTandaQty) || 1);
   const tandaBatchCost = unitCostTotal * tandaNum;
   const tandaBatchIngCost = ingCostNum * tandaNum;
@@ -184,8 +182,8 @@ export const CookieModal: React.FC<CookieModalProps> = ({
     const totalUnitIngCost = ingredients.reduce((acc, curr) => acc + (Number(curr.cost) || 0), 0);
     setIngredientCost(totalUnitIngCost.toFixed(2));
     Alert.alert(
-      '¡Costo de 1 Galleta Actualizado!',
-      `Costo de insumos para 1 sola galleta: $${totalUnitIngCost.toFixed(2)} MXN\nCosto total con empaque ($${packCostNum.toFixed(2)}): $${(totalUnitIngCost + packCostNum).toFixed(2)} MXN`
+      '¡Costo de 1 Producto Actualizado!',
+      `Costo de insumos para 1 sola producto: $${totalUnitIngCost.toFixed(2)} MXN\nCosto total con empaque ($${packCostNum.toFixed(2)}): $${(totalUnitIngCost + packCostNum).toFixed(2)} MXN`
     );
   };
 
@@ -333,7 +331,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
   // Save handler
   const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert('Nombre Obligatorio', 'Por favor ingresa el nombre de la galleta.');
+      Alert.alert('Nombre Obligatorio', 'Por favor ingresa el nombre de el producto.');
       return;
     }
     if (priceNum <= 0) {
@@ -367,16 +365,16 @@ export const CookieModal: React.FC<CookieModalProps> = ({
       if (cookie && (onUpdate || onUpdateCookie)) {
         const updater = onUpdate || onUpdateCookie!;
         await updater(cookie.id, payload);
-        Alert.alert('¡Receta Guardada!', `Se actualizó la receta de ${name}.`);
+        Alert.alert('¡Producto Guardado!', `Se actualizó el producto de ${name}.`);
       } else if (onSave || onAddCookie) {
         const saver = onSave || onAddCookie!;
         await saver(payload);
-        Alert.alert('¡Galleta Creada!', `"${name}" ha sido agregada exitosamente.`);
+        Alert.alert('¡Producto Creado!', `"${name}" ha sido agregada exitosamente.`);
       }
 
       onClose();
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'No se pudo guardar la receta.');
+      Alert.alert('Error', err?.message || 'No se pudo guardar el producto.');
     } finally {
       setIsSaving(false);
     }
@@ -418,10 +416,10 @@ export const CookieModal: React.FC<CookieModalProps> = ({
             <View style={styles.header}>
               <View style={{ flex: 1, paddingRight: 8 }}>
                 <Text style={[styles.title, { color: colors.textMain }]} numberOfLines={1}>
-                  {isEditing ? `Editar Receta: ${name || 'Galleta'}` : 'Nueva Receta de Galleta'}
+                  {isEditing ? `Editar Producto: ${name || 'Producto'}` : 'Nuevo Producto'}
                 </Text>
                 <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-                  Cantidades para 1 sola galleta + escalador simultáneo de tandas
+                  Cantidades para 1 sola producto + escalador simultáneo de lotes
                 </Text>
               </View>
               <TouchableOpacity
@@ -441,8 +439,8 @@ export const CookieModal: React.FC<CookieModalProps> = ({
               contentContainerStyle={styles.tabsScrollContent}
             >
               {[
-                { id: 'recipe', label: '1 Galleta (Receta Base)', icon: 'cafe' },
-                { id: 'scaler', label: `Escalador de Tandas (${tandaNum} pzas)`, icon: 'calculator' },
+                { id: 'recipe', label: '1 Producto (Producto Base)', icon: 'cafe' },
+                { id: 'scaler', label: `Escalador de Lotes (${tandaNum} pzas)`, icon: 'calculator' },
                 { id: 'promos', label: `Promociones (${activePromos.length})`, icon: 'pricetag' },
                 { id: 'info', label: 'Foto & Presentación', icon: 'image' },
               ].map((tab) => {
@@ -483,16 +481,16 @@ export const CookieModal: React.FC<CookieModalProps> = ({
           </View>
 
           <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
-            {/* TAB 1: RECETA BASE (1 SOLA GALLETA) */}
+            {/* TAB 1: RECETA BASE (1 pieza) */}
             {activeTab === 'recipe' && (
               <View>
-                {/* Visual Unit Economics Live Summary Box (1 SOLA GALLETA) */}
+                {/* Visual Unit Economics Live Summary Box (1 pieza) */}
                 <View style={[styles.summaryCard, { backgroundColor: isDark ? '#1C2230' : '#F8FAFC', borderColor: colors.borderSubtle }]}>
                   <View style={styles.summaryCardHeader}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <Ionicons name="sparkles" size={14} color={colors.amberLight} />
                       <Text style={[styles.summaryCardTitle, { color: colors.textMain }]}>
-                        Estructura de 1 Sola Galleta
+                        Estructura de 1 Sola Producto
                       </Text>
                     </View>
                     <Badge
@@ -503,7 +501,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
 
                   <View style={styles.bentoMetricsGrid}>
                     <View style={styles.bentoCol}>
-                      <Text style={[styles.bentoLabel, { color: colors.textDim }]}>Costo 1 Galleta</Text>
+                      <Text style={[styles.bentoLabel, { color: colors.textDim }]}>Costo 1 Producto</Text>
                       <Text style={[styles.bentoVal, { color: colors.roseLight }]}>
                         ${unitCostTotal.toFixed(2)}
                       </Text>
@@ -525,7 +523,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                     <View style={[styles.bentoDivider, { backgroundColor: colors.borderSubtle }]} />
 
                     <View style={styles.bentoCol}>
-                      <Text style={[styles.bentoLabel, { color: colors.textDim }]}>Ganas x Galleta</Text>
+                      <Text style={[styles.bentoLabel, { color: colors.textDim }]}>Ganas x Producto</Text>
                       <Text style={[styles.bentoVal, { color: colors.emeraldLight }]}>
                         +${profitPerCookie.toFixed(2)}
                       </Text>
@@ -536,9 +534,9 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                   </View>
                 </View>
 
-                {/* NOMBRE DE LA GALLETA */}
+                {/* NOMBRE DEL PRODUCTO */}
                 <Text style={[styles.inputLabel, { color: colors.textDim, marginTop: 14 }]}>
-                  Nombre Comercial de la Galleta *
+                  Nombre Comercial de la Producto *
                 </Text>
                 <TextInput
                   style={[styles.inputField, { backgroundColor: colors.bgTertiary, borderColor: colors.borderSubtle, color: colors.textMain }]}
@@ -548,14 +546,14 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                   placeholderTextColor={colors.textDim}
                 />
 
-                {/* INGREDIENTES PARA 1 SOLA GALLETA */}
+                {/* INGREDIENTES PARA 1 pieza */}
                 <View style={styles.sectionHeaderRow}>
                   <View style={{ flex: 1, paddingRight: 8 }}>
                     <Text style={[styles.sectionHeading, { color: colors.textMain }]}>
-                      Insumos para Hornear 1 Sola Galleta
+                      Insumos para Preparar 1 Sola Producto
                     </Text>
                     <Text style={{ fontSize: 11, color: colors.textDim, marginTop: 1 }}>
-                      Ingresa los gramos o piezas exactas que lleva 1 sola galleta
+                      Ingresa los gramos o piezas exactas que lleva 1 sola producto
                     </Text>
                   </View>
                   <View style={{ flexDirection: 'row', gap: 6, flexShrink: 0 }}>
@@ -585,7 +583,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                       { backgroundColor: colors.bgTertiary, borderColor: colors.borderSubtle },
                     ]}
                   >
-                    {/* Fila Superior: Nombre del ingrediente en ancho completo para evitar que se corte */}
+                    {/* Fila Superior: Nombre del insumo en ancho completo para evitar que se corte */}
                     <View style={styles.ingCardTopRow}>
                       <TextInput
                         style={[styles.ingNameInput, { color: colors.textMain }]}
@@ -607,7 +605,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                     {/* Fila Inferior: 3 columnas perfectamente alineadas */}
                     <View style={styles.ingCardBottomRow}>
                       <View style={{ flex: 1.1, marginRight: 8 }}>
-                        <Text style={[styles.ingMiniLabel, { color: colors.textDim }]}>Cant x 1 Galleta</Text>
+                        <Text style={[styles.ingMiniLabel, { color: colors.textDim }]}>Cant x 1 Producto</Text>
                         <TextInput
                           style={[styles.ingMiniInput, { color: colors.textMain, backgroundColor: isDark ? '#1C2230' : '#FFFFFF', borderColor: colors.borderSubtle }]}
                           value={String(item.quantity ?? '')}
@@ -630,7 +628,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                       </View>
 
                       <View style={{ flex: 1.1 }}>
-                        <Text style={[styles.ingMiniLabel, { color: colors.textDim }]}>Costo x 1 Galleta</Text>
+                        <Text style={[styles.ingMiniLabel, { color: colors.textDim }]}>Costo x 1 Producto</Text>
                         <TextInput
                           style={[styles.ingMiniInput, { color: colors.roseLight, backgroundColor: isDark ? '#1C2230' : '#FFFFFF', borderColor: colors.borderSubtle, fontWeight: '800' }]}
                           value={String(item.cost ?? '')}
@@ -651,14 +649,14 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                 >
                   <Ionicons name="calculator" size={15} color={colors.brandLight} />
                   <Text style={[styles.recalcBtnText, { color: colors.brandLight }]}>
-                    Sumar insumos al costo de 1 galleta (${ingredients.reduce((a, b) => a + (Number(b.cost) || 0), 0).toFixed(2)} MXN)
+                    Sumar insumos al costo de 1 producto (${ingredients.reduce((a, b) => a + (Number(b.cost) || 0), 0).toFixed(2)} MXN)
                   </Text>
                 </TouchableOpacity>
 
                 {/* COSTOS INDIVIDUALES & PRECIO DE VENTA */}
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.inputLabel, { color: colors.textDim }]}>Insumo x Galleta ($ MXN)</Text>
+                    <Text style={[styles.inputLabel, { color: colors.textDim }]}>Insumo x Producto ($ MXN)</Text>
                     <TextInput
                       style={[styles.inputField, { backgroundColor: colors.bgTertiary, borderColor: colors.borderSubtle, color: colors.textMain }]}
                       value={ingredientCost}
@@ -671,7 +669,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                   </View>
 
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.inputLabel, { color: colors.textDim }]}>Empaque x Galleta ($ MXN)</Text>
+                    <Text style={[styles.inputLabel, { color: colors.textDim }]}>Empaque x Producto ($ MXN)</Text>
                     <TextInput
                       style={[styles.inputField, { backgroundColor: colors.bgTertiary, borderColor: colors.borderSubtle, color: colors.textMain }]}
                       value={packagingCost}
@@ -704,7 +702,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                 <View style={{ marginTop: 14 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Text style={[styles.inputLabel, { color: colors.textDim, marginBottom: 0 }]}>
-                      Tanda Estándar Sugerida para el Catálogo
+                      Lote Estándar Sugerida para el Catálogo
                     </Text>
                     <Text style={{ fontSize: 11, fontWeight: '700', color: colors.amberLight }}>
                       {stdYieldNum} piezas
@@ -719,7 +717,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                     placeholderTextColor={colors.textDim}
                   />
                   <Text style={{ fontSize: 10.5, color: colors.textDim, marginTop: 2 }}>
-                    Se usará como referencia predeterminada en tu catálogo. Puedes escalarla libremente en la pestaña 'Escalador de Tandas'.
+                    Se usará como referencia predeterminada en tu catálogo. Puedes escalarla libremente en la pestaña 'Escalador de Lotes'.
                   </Text>
                 </View>
               </View>
@@ -730,10 +728,10 @@ export const CookieModal: React.FC<CookieModalProps> = ({
               <View>
                 <View style={styles.scalerIntroBox}>
                   <Text style={[styles.sectionHeading, { color: colors.textMain }]}>
-                    Calculador Simultáneo de Tandas
+                    Calculador Simultáneo de Lotes
                   </Text>
                   <Text style={{ fontSize: 11.5, color: colors.textDim, marginTop: 2, lineHeight: 16 }}>
-                    Basado en la receta de 1 galleta, elige cualquier tanda a hornear y visualiza al instante los insumos a pesar en tu tazón y la ganancia del lote.
+                    Basado en el producto de 1 pieza, elige cualquier lote a preparar y visualiza al instante los insumos a pesar en tu tazón y la ganancia del lote.
                   </Text>
                 </View>
 
@@ -741,7 +739,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                 <View style={[styles.scalerControlCard, { backgroundColor: colors.bgTertiary, borderColor: colors.borderSubtle }]}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                     <Text style={[styles.scalerControlLabel, { color: colors.textMain }]}>
-                      Tanda a Hornear (Piezas):
+                      Lote a Preparar (Piezas):
                     </Text>
                     <TextInput
                       style={[styles.scalerNumInput, { color: colors.amberLight, borderColor: colors.amberBorder, backgroundColor: isDark ? '#1C2230' : '#FFFFFF' }]}
@@ -782,7 +780,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                 <View style={[styles.scalerFinancialCard, { backgroundColor: isDark ? 'rgba(16, 185, 129, 0.08)' : '#ECFDF5', borderColor: isDark ? 'rgba(16, 185, 129, 0.25)' : '#A7F3D0' }]}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Text style={{ fontSize: 13, fontWeight: '800', color: isDark ? '#34D399' : '#047857' }}>
-                      Meta de la Tanda ({tandaNum} Galletas)
+                      Meta de la Lote ({tandaNum} Productos)
                     </Text>
                     <Text style={{ fontSize: 15, fontWeight: '900', color: isDark ? '#34D399' : '#047857' }}>
                       +${tandaBatchProfit.toFixed(2)} MXN
@@ -810,10 +808,10 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                 {/* CANTIDADES EXACTAS A PESAR PARA ESTA TANDA */}
                 <View style={{ marginTop: 14 }}>
                   <Text style={[styles.sectionHeading, { color: colors.textMain }]}>
-                    Cantidades Exactas a Pesar para {tandaNum} Galletas:
+                    Cantidades Exactas a Pesar para {tandaNum} Productos:
                   </Text>
                   <Text style={{ fontSize: 11, color: colors.textDim, marginBottom: 8 }}>
-                    Pesos directos calculados multiplicando la receta unitaria x {tandaNum} piezas:
+                    Pesos directos calculados multiplicando el producto unitaria x {tandaNum} piezas:
                   </Text>
 
                   {ingredients.map((ing, idx) => {
@@ -832,7 +830,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                             {ing.name || `Insumo #${idx + 1}`}
                           </Text>
                           <Text style={{ fontSize: 10.5, color: colors.textDim }}>
-                            Base: {ing.quantity} {ing.unit} x 1 galleta
+                            Base: {ing.quantity} {ing.unit} x 1 producto
                           </Text>
                         </View>
                         <View style={{ alignItems: 'flex-end' }}>
@@ -854,7 +852,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                         Empaques Individuales
                       </Text>
                       <Text style={{ fontSize: 10.5, color: colors.textDim }}>
-                        Base: 1 empaque ($${packCostNum.toFixed(2)}) x galleta
+                        Base: 1 empaque ($${packCostNum.toFixed(2)}) x producto
                       </Text>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
@@ -872,15 +870,15 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                     onPress={() => {
                       setStandardBatchYield(String(tandaNum));
                       Alert.alert(
-                        '¡Tanda Fijada!',
-                        `Se guardará ${tandaNum} piezas como la tanda estándar sugerida para esta galleta en tu catálogo.`
+                        '¡Lote Fijada!',
+                        `Se guardará ${tandaNum} piezas como el lote estándar sugerida para este producto en tu catálogo.`
                       );
                     }}
                     style={[styles.saveAsStdBtn, { backgroundColor: colors.amberBg, borderColor: colors.amberBorder }]}
                   >
                     <Ionicons name="bookmark" size={14} color={colors.amberLight} />
                     <Text style={[styles.saveAsStdBtnText, { color: colors.amberLight }]}>
-                      Fijar {tandaNum} pzas como Tanda Estándar del Catálogo
+                      Fijar {tandaNum} pzas como Lote Estándar del Catálogo
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -895,7 +893,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                     Simulador de Promociones & Ofertas
                   </Text>
                   <Text style={{ fontSize: 11.5, color: colors.textDim, marginTop: 2, lineHeight: 16 }}>
-                    Revisa cuánto ganas vendiendo al precio regular de 1 galleta vs las promociones activas creadas en tu app.
+                    Revisa cuánto ganas vendiendo al precio regular de 1 producto vs las promociones activas creadas en tu app.
                   </Text>
                 </View>
 
@@ -919,11 +917,11 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                       <Text style={[styles.promoSubVal, { color: colors.roseLight }]}>-${unitCostTotal.toFixed(2)}</Text>
                     </View>
                     <View>
-                      <Text style={styles.promoSubLabel}>Ganas x Galleta</Text>
+                      <Text style={styles.promoSubLabel}>Ganas x Producto</Text>
                       <Text style={[styles.promoSubVal, { color: colors.emeraldLight }]}>+${profitPerCookie.toFixed(2)}</Text>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
-                      <Text style={styles.promoSubLabel}>Tanda {stdYieldNum} pzas</Text>
+                      <Text style={styles.promoSubLabel}>Lote {stdYieldNum} pzas</Text>
                       <Text style={[styles.promoSubVal, { color: colors.emeraldLight }]}>+${(profitPerCookie * stdYieldNum).toFixed(2)}</Text>
                     </View>
                   </View>
@@ -994,7 +992,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                             <Text style={[styles.promoSubVal, { color: colors.emeraldLight }]}>+${promoProfit.toFixed(2)}</Text>
                           </View>
                           <View style={{ alignItems: 'flex-end' }}>
-                            <Text style={styles.promoSubLabel}>Tanda {stdYieldNum} pzas</Text>
+                            <Text style={styles.promoSubLabel}>Lote {stdYieldNum} pzas</Text>
                             <Text style={[styles.promoSubVal, { color: colors.purpleLight }]}>+${batchProfitPromo.toFixed(2)}</Text>
                           </View>
                         </View>
@@ -1006,7 +1004,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                     <Ionicons name="pricetag-outline" size={28} color={colors.textDim} />
                     <Text style={[styles.emptyBoxTitle, { color: colors.textMain }]}>Sin Promociones Activas</Text>
                     <Text style={[styles.emptyBoxSub, { color: colors.textDim }]}>
-                      Crea promociones como '3 x $90' o '15% OFF' en la subpestaña 'Promos' para ver aquí su ganancia por tanda.
+                      Crea promociones como '3 x $90' o '15% OFF' en la subpestaña 'Promos' para ver aquí su ganancia por lote.
                     </Text>
                   </View>
                 )}
@@ -1043,7 +1041,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                   onChangeText={setDescription}
                   multiline
                   numberOfLines={3}
-                  placeholder="Ej. Masa suave elaborada con mantequilla artesanal y abundante chocolate belga al 50%."
+                  placeholder="Ej. Masa suave elaborada con insumo artesanal y abundante chocolate belga al 50%."
                   placeholderTextColor={colors.textDim}
                 />
               </View>
@@ -1060,7 +1058,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
               disabled={isSaving}
             />
             <Button
-              title={isSaving ? 'Guardando...' : (isEditing ? 'Guardar Cambios' : 'Crear Galleta')}
+              title={isSaving ? 'Guardando...' : (isEditing ? 'Guardar Cambios' : 'Crear Producto')}
               variant="amber"
               onPress={handleSave}
               style={{ flex: 2 }}
@@ -1084,7 +1082,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
           onPress={() => setIsPhotoPickerOpen(false)}
         >
           <View style={[styles.photoPickerSheet, { backgroundColor: isDark ? '#1C202A' : '#FFFFFF', borderColor: colors.borderSubtle }]}>
-            <Text style={[styles.photoPickerTitle, { color: colors.textMain }]}>Foto de la Galleta</Text>
+            <Text style={[styles.photoPickerTitle, { color: colors.textMain }]}>Foto de la Producto</Text>
             <TouchableOpacity
               onPress={handlePickFromCamera}
               style={[styles.photoOptionBtn, { backgroundColor: colors.bgTertiary, borderColor: colors.borderSubtle }]}
@@ -1126,7 +1124,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
               <View style={{ flex: 1, paddingRight: 8 }}>
                 <Text style={[styles.title, { color: colors.textMain }]}>Insumos del Catálogo</Text>
                 <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-                  Selecciona uno o varios insumos para tu receta
+                  Selecciona uno o varios insumos para tu producto
                 </Text>
               </View>
               <TouchableOpacity
@@ -1220,7 +1218,7 @@ export const CookieModal: React.FC<CookieModalProps> = ({
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <Text style={[styles.pickerItemName, { color: colors.textMain }]}>{item.name}</Text>
                         {isAlreadyInRecipe && (
-                          <Badge label="En receta" variant="gray" />
+                          <Badge label="En producto" variant="gray" />
                         )}
                       </View>
                       <Text style={{ fontSize: 11, color: colors.textDim, marginTop: 1 }}>

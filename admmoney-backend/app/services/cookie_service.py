@@ -129,7 +129,7 @@ class CookieService:
         now_str = datetime.utcnow().isoformat()
         today_str = date.today().isoformat()
 
-        # Actualizar ingrediente
+        # Actualizar insumo
         db.cookie_ingredients.update_one(
             {"id": ingredient_id},
             {
@@ -149,7 +149,7 @@ class CookieService:
             from .expense_service import ExpenseService
             from ..models.schemas import ExpenseCreate
             is_pkg = existing.get("type") == "packaging"
-            category = "Empaques y Envíos" if is_pkg else "Insumos Galletas"
+            category = "Empaques y Envíos" if is_pkg else "Insumos"
             ExpenseService.create(ExpenseCreate(
                 title=f"Compra Insumo: {existing['name']} ({purchased_qty} {existing['unit']})",
                 amount=purchased_total_cost,
@@ -176,7 +176,7 @@ class CookieService:
         res = db.cookie_ingredients.delete_one({"id": ingredient_id})
         return res.deleted_count > 0
 
-    # ------------------ PRODUCTOS / GALLETAS & BOM ------------------ #
+    # ------------------ PRODUCTOS & BOM ------------------ #
     @staticmethod
     def calculate_recipe_metrics(
         ingredients: List[Any],
@@ -232,7 +232,7 @@ class CookieService:
         cookies = list(db.cookie_products.find(query, {"_id": 0}).sort("id", 1))
         for c in cookies:
             if "category" not in c or not c["category"]:
-                c["category"] = "Galletas Artesanales"
+                c["category"] = "Productos"
             if "waste_pct" not in c:
                 c["waste_pct"] = 2.0
             if "base_recipe_weight_g" not in c:
@@ -249,7 +249,7 @@ class CookieService:
         doc = db.cookie_products.find_one({"id": cookie_id}, {"_id": 0})
         if doc:
             if "category" not in doc or not doc["category"]:
-                doc["category"] = "Galletas Artesanales"
+                doc["category"] = "Productos"
             if "waste_pct" not in doc:
                 doc["waste_pct"] = 2.0
             if "base_recipe_weight_g" not in doc:
@@ -282,7 +282,7 @@ class CookieService:
         doc = {
             "id": new_id,
             "name": data.name,
-            "category": data.category or "Galletas Artesanales",
+            "category": data.category or "Productos",
             "description": data.description or "",
             "sale_price": float(data.sale_price),
             "packaging_cost": metrics["packaging_cost"],
@@ -294,7 +294,7 @@ class CookieService:
             "waste_pct": waste_pct,
             "base_recipe_weight_g": float(data.base_recipe_weight_g or 75.0),
             "ingredients": ingredients_dicts,
-            "image_url": data.image_url or "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=500&q=80",
+            "image_url": data.image_url or "data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20120%20120%27%3E%3Crect%20width=%27120%27%20height=%27120%27%20fill=%27%23FFEDD5%27/%3E%3Cpath%20d=%27M25%2062h70a35%2035%200%200%201-70%200z%27%20fill=%27%23F97316%27/%3E%3Crect%20x=%2720%27%20y=%2756%27%20width=%2780%27%20height=%278%27%20rx=%274%27%20fill=%27%23EA580C%27/%3E%3Cpath%20d=%27M50%2044c-6-8%206-10%200-18M64%2044c-6-8%206-10%200-18M78%2044c-6-8%206-10%200-18%27%20stroke=%27%23FDBA74%27%20stroke-width=%274%27%20fill=%27none%27%20stroke-linecap=%27round%27/%3E%3C/svg%3E",
             "is_active": True if data.is_active is None or data.is_active else False,
             "is_unit_recipe": True if data.is_unit_recipe is None or data.is_unit_recipe else False,
             "created_at": now_str
@@ -375,15 +375,15 @@ class CookieService:
     @staticmethod
     def bake_batch(cookie_id: int, batches: int = 1) -> Dict[str, Any]:
         """
-        Hornea N tandas de una galleta:
+        Hornea N lotes de un producto:
         - Suma N * batch_yield piezas al inventario vivo de vitrina.
         - Descuenta de forma automática los insumos crudos del inventario del almacén.
-        - Preserva la fórmula fija de la receta sin alteraciones.
+        - Preserva la fórmula fija de el producto sin alteraciones.
         """
         db = get_db()
         cookie = db.cookie_products.find_one({"id": cookie_id})
         if not cookie:
-            raise ValueError("Galleta no encontrada")
+            raise ValueError("Producto no encontrada")
 
         yield_count = int(cookie.get("batch_yield") or 10)
         units_added = batches * yield_count
@@ -428,12 +428,12 @@ class CookieService:
 
         return {
             "cookie_id": cookie_id,
-            "cookie_name": cookie.get("name", "Galleta"),
+            "cookie_name": cookie.get("name", "Producto"),
             "batches_baked": batches,
             "units_added": units_added,
             "new_stock_vitrina": new_stock,
             "deducted_ingredients": deducted_ingredients,
-            "message": f"Se hornearon {batches} tanda(s) (+{units_added} pzas). Stock actual en vitrina: {new_stock} piezas."
+            "message": f"Se hornearon {batches} lote(s) (+{units_added} pzas). Stock actual en vitrina: {new_stock} piezas."
         }
 
     @staticmethod
@@ -445,86 +445,12 @@ class CookieService:
         )
         return CookieService.get_cookie_by_id(cookie_id)
 
-    @staticmethod
-    def ensure_oreo_master_recipe():
-        """
-        Garantiza que exista en la base de datos la receta oficial calibrada del PDF:
-        - Galleta de Oreo y Chispas
-        - Costo unitario real: $9.67 MXN ($6.77 masa cruda + $2.90 empaque)
-        - Tanda de 10 piezas: $108.38 MXN
-        - Precio de venta recomendado: $30.00 MXN (Margen: 67.8%)
-        """
-        db = get_db()
-        existing = db.cookie_products.find_one({"name": {"$regex": "oreo", "$options": "i"}})
-        
-        oreo_ingredients = [
-            {"name": "Mantequilla de primera", "quantity": 15.0, "unit": "g", "cost": 2.63},
-            {"name": "Azúcar mascabado", "quantity": 10.0, "unit": "g", "cost": 0.38},
-            {"name": "Azúcar estándar", "quantity": 7.0, "unit": "g", "cost": 0.13},
-            {"name": "Huevo fresco", "quantity": 0.1, "unit": "pza", "cost": 0.15},
-            {"name": "Extracto de Vainilla", "quantity": 1.0, "unit": "ml", "cost": 0.31},
-            {"name": "Harina de trigo premium", "quantity": 30.0, "unit": "g", "cost": 0.47},
-            {"name": "Polvo para hornear", "quantity": 1.0, "unit": "g", "cost": 0.09},
-            {"name": "Bicarbonato de sodio", "quantity": 1.0, "unit": "g", "cost": 0.05},
-            {"name": "Maizena (almidón)", "quantity": 2.0, "unit": "g", "cost": 0.38},
-            {"name": "Sal refinada", "quantity": 1.0, "unit": "g", "cost": 0.01},
-            {"name": "Galletas Oreo auténticas", "quantity": 1.0, "unit": "pza", "cost": 1.25},
-            {"name": "Chispas de chocolate", "quantity": 10.0, "unit": "g", "cost": 0.93},
-        ]
-
-        doc = {
-            "name": "Galleta de Oreo y Chispas",
-            "category": "Galletas Artesanales",
-            "description": "Exquisita masa suave con mantequilla premium, vainilla pura, trozos generosos de galleta Oreo y chispas de chocolate.",
-            "sale_price": 35.0,
-            "cost_per_cookie": 6.77,
-            "packaging_cost": 2.90,
-            "recipe_cost": 9.67,
-            "profit_per_unit": 25.33,
-            "profit_margin_pct": 72.37,
-            "batch_yield": 10,
-            "waste_pct": 0.0,
-            "base_recipe_weight_g": 75.0,
-            "stock_vitrina": 12.0,
-            "ingredients": oreo_ingredients,
-            "image_url": "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=600&q=80",
-            "is_active": True,
-            "is_unit_recipe": True,
-            "created_at": datetime.utcnow().isoformat()
-        }
-
-        if existing:
-            # Si el precio sigue en el preset anterior de $30.00, actualizarlo a $35.00 como solicitó el usuario
-            if float(existing.get("sale_price", 30.0)) == 30.0:
-                cost = float(existing.get("recipe_cost", 9.67))
-                new_profit = round(35.0 - cost, 2)
-                new_margin = round((new_profit / 35.0) * 100, 2) if 35.0 > 0 else 0.0
-                db.cookie_products.update_one(
-                    {"id": existing["id"]},
-                    {"$set": {
-                        "sale_price": 35.0,
-                        "profit_per_unit": new_profit,
-                        "profit_margin_pct": new_margin,
-                    }}
-                )
-                existing["sale_price"] = 35.0
-                existing["profit_per_unit"] = new_profit
-                existing["profit_margin_pct"] = new_margin
-            # NUNCA sobreescribir las ediciones que realice el usuario en los campos
-            existing.pop("_id", None)
-            return existing
-        else:
-            doc["id"] = get_next_sequence("cookie_products")
-            db.cookie_products.insert_one(doc)
-            doc.pop("_id", None)
-            return doc
-
     # ------------------ ESCALADOR DE LOTES (BATCH SCALER) ------------------ #
     @staticmethod
     def scale_batch(cookie_id: int, target_units: int, custom_waste_pct: Optional[float] = None) -> Optional[Dict[str, Any]]:
         """
         Calculador de Lotes / Rendimiento (Batch Scaler):
-        Al ingresar una meta de producción (ej. 50 galletas), proyecta la lista exacta de insumos
+        Al ingresar una meta de producción (ej. 50 productos), proyecta la lista exacta de insumos
         en kilogramos/gramos a medir en báscula, ajustando por porcentaje de merma técnica.
         """
         cookie = CookieService.get_cookie_by_id(cookie_id)
@@ -602,7 +528,7 @@ class CookieService:
     def calculate_production_capacity() -> Dict[str, Any]:
         """
         Capacidad de Producción Simulada:
-        Identificación automática del ingrediente "cuello de botella" para
+        Identificación automática del insumo "cuello de botella" para
         calcular el límite teórico de producción actual según stock.
         """
         cookies = CookieService.get_cookies()
@@ -674,7 +600,7 @@ class CookieService:
             "packaging_capacities": packaging_capacities
         }
 
-    # ------------------ VENTAS DE GALLETAS DIRECTAS ------------------ #
+    # ------------------ VENTAS DE PRODUCTOS DIRECTAS ------------------ #
     @staticmethod
     def get_sales(limit: int = 50) -> List[Dict[str, Any]]:
         db = get_db()
@@ -770,7 +696,7 @@ class CookieService:
 
         return db.cookie_sales.find_one({"id": sale_id}, {"_id": 0})
 
-    # ------------------ ANALÍTICAS DE GALLETAS ------------------ #
+    # ------------------ ANALÍTICAS DE PRODUCTOS ------------------ #
     @staticmethod
     def get_cookie_analytics() -> Dict[str, Any]:
         db = get_db()
@@ -795,7 +721,7 @@ class CookieService:
         prof = float(sales_t.get("total_profit", 0.0))
         margin_pct = round((prof / rev * 100), 2) if rev > 0 else 0.0
 
-        # Desglose por galleta
+        # Desglose por producto
         by_cookie_pipe = [
             {
                 "$group": {

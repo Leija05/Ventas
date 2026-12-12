@@ -15,436 +15,33 @@ const todayStr = new Date().toISOString().split('T')[0];
 const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
 const twoDaysAgo = new Date(Date.now() - 172800000).toISOString().split('T')[0];
 
-export const INITIAL_MOCK_INGREDIENTS: Ingredient[] = [
-  {
-    id: 1,
-    name: 'Mantequilla sin Sal Gloria',
-    unit: 'kg',
-    package_cost: 185.0,
-    package_quantity: 1.0,
-    cost_per_unit: 0.185,
-    stock_quantity: 4.0,
-    supplier: 'Costco Wholesale',
-    updated_at: todayStr,
-  },
-  {
-    id: 2,
-    name: 'Azúcar Mascabado',
-    unit: 'kg',
-    package_cost: 38.0,
-    package_quantity: 1.0,
-    cost_per_unit: 0.038,
-    stock_quantity: 6.0,
-    supplier: 'Central de Abastos',
-    updated_at: todayStr,
-  },
-  {
-    id: 3,
-    name: 'Azúcar Estándar',
-    unit: 'kg',
-    package_cost: 30.0,
-    package_quantity: 1.0,
-    cost_per_unit: 0.03,
-    stock_quantity: 8.0,
-    supplier: 'Walmart',
-    updated_at: todayStr,
-  },
-  {
-    id: 4,
-    name: 'Huevo Fresco',
-    unit: 'pza',
-    package_cost: 85.0,
-    package_quantity: 30.0,
-    cost_per_unit: 2.833,
-    stock_quantity: 45.0,
-    supplier: 'Supermercado Local',
-    updated_at: todayStr,
-  },
-  {
-    id: 5,
-    name: 'Extracto de Vainilla Natural',
-    unit: 'ml',
-    package_cost: 95.0,
-    package_quantity: 250.0,
-    cost_per_unit: 0.38,
-    stock_quantity: 250.0,
-    supplier: 'La Comer Gourmet',
-    updated_at: todayStr,
-  },
-  {
-    id: 6,
-    name: 'Harina de Trigo Especial',
-    unit: 'kg',
-    package_cost: 32.0,
-    package_quantity: 1.0,
-    cost_per_unit: 0.032,
-    stock_quantity: 12.0,
-    supplier: 'Costco Wholesale',
-    updated_at: todayStr,
-  },
-  {
-    id: 7,
-    name: 'Polvo para Hornear',
-    unit: 'kg',
-    package_cost: 85.0,
-    package_quantity: 0.5,
-    cost_per_unit: 0.17,
-    stock_quantity: 1.0,
-    supplier: 'Materias Primas',
-    updated_at: todayStr,
-  },
-  {
-    id: 8,
-    name: 'Bicarbonato de Sodio',
-    unit: 'kg',
-    package_cost: 25.0,
-    package_quantity: 0.5,
-    cost_per_unit: 0.05,
-    stock_quantity: 1.0,
-    supplier: 'Farmacia París',
-    updated_at: todayStr,
-  },
-  {
-    id: 9,
-    name: 'Maizena (Fécula de Maíz)',
-    unit: 'kg',
-    package_cost: 50.0,
-    package_quantity: 1.0,
-    cost_per_unit: 0.05,
-    stock_quantity: 2.0,
-    supplier: 'Central de Abastos',
-    updated_at: todayStr,
-  },
-  {
-    id: 10,
-    name: 'Sal Fina de Mesa',
-    unit: 'kg',
-    package_cost: 20.0,
-    package_quantity: 1.0,
-    cost_per_unit: 0.02,
-    stock_quantity: 1.0,
-    supplier: 'Walmart',
-    updated_at: todayStr,
-  },
-  {
-    id: 11,
-    name: 'Galletas Oreo Clásicas',
-    unit: 'pza',
-    package_cost: 57.0,
-    package_quantity: 30.0,
-    cost_per_unit: 1.9,
-    stock_quantity: 90.0,
-    supplier: "Sam's Club",
-    updated_at: todayStr,
-  },
-  {
-    id: 12,
-    name: 'Chispas Chocolate Callebaut 54%',
-    unit: 'kg',
-    package_cost: 250.0,
-    package_quantity: 1.0,
-    cost_per_unit: 0.25,
-    stock_quantity: 5.0,
-    supplier: 'Materias Primas Gourmet',
-    updated_at: todayStr,
-  },
-  {
-    id: 13,
-    name: 'Empaque Individual con Ventana',
-    unit: 'pza',
-    package_cost: 145.0,
-    package_quantity: 50.0,
-    cost_per_unit: 2.9,
-    stock_quantity: 180.0,
-    supplier: 'Empaques Monterrey',
-    updated_at: todayStr,
-  },
-];
+export const INITIAL_MOCK_INGREDIENTS: Ingredient[] = [];
 
 // Receta maestra: 16 galletas por tanda
 // Costo de ingredientes por tanda: $108.38 MXN ($6.77 por galleta)
 // Costo de empaque individual: $2.90 MXN
 // Costo total unitario empaquetado: $9.67 MXN
-const OREO_RECIPE_INGREDIENTS = [
-  { name: 'Mantequilla sin Sal (180g)', quantity: 180, unit: 'g', cost: 33.3 },
-  { name: 'Azúcar Mascabado (120g)', quantity: 120, unit: 'g', cost: 4.56 },
-  { name: 'Azúcar Estándar (80g)', quantity: 80, unit: 'g', cost: 2.4 },
-  { name: 'Huevo Fresco (2 pzas)', quantity: 2, unit: 'pza', cost: 5.66 },
-  { name: 'Extracto de Vainilla (10ml)', quantity: 10, unit: 'ml', cost: 3.8 },
-  { name: 'Harina de Trigo (280g)', quantity: 280, unit: 'g', cost: 8.96 },
-  { name: 'Polvo para Hornear (5g)', quantity: 5, unit: 'g', cost: 0.85 },
-  { name: 'Bicarbonato de Sodio (4g)', quantity: 4, unit: 'g', cost: 0.2 },
-  { name: 'Maizena Fécula (15g)', quantity: 15, unit: 'g', cost: 0.75 },
-  { name: 'Sal Fina (3g)', quantity: 3, unit: 'g', cost: 0.1 },
-  { name: 'Galletas Oreo Troceadas (12 pzas)', quantity: 12, unit: 'pza', cost: 22.8 },
-  { name: 'Chispas de Chocolate (100g)', quantity: 100, unit: 'g', cost: 25.0 },
-  { name: 'Empaque Individual Kraft', quantity: 1, unit: 'pza', cost: 2.9 },
-];
+const OREO_RECIPE_INGREDIENTS = [];
 
-export const INITIAL_MOCK_COOKIES: CookieProduct[] = [
-  {
-    id: 1,
-    name: 'Galleta Artesanal Oreo & Chispas de Chocolate',
-    description:
-      'Receta neoyorquina artesanal con galletas Oreo troceadas, chispas de chocolate semi-amargo y mantequilla dorada. Rendimiento: 16 galletas por tanda. Costo ingredientes $6.77 + Empaque $2.90 = $9.67.',
-    sale_price: 35.0,
-    recipe_cost: 9.67,
-    profit_per_unit: 25.33,
-    profit_margin_pct: 72.37,
-    batch_yield: 16,
-    ingredients: OREO_RECIPE_INGREDIENTS,
-    image_url:
-      'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=600&q=80',
-    is_active: true,
-  },
-  {
-    id: 2,
-    name: 'Chispas Clásicas NY Style',
-    description:
-      'Masa de mantequilla dorada, azúcar mascabado y abundante chocolate belga semi-amargo 54%. Rendimiento: 16 piezas por tanda.',
-    sale_price: 35.0,
-    recipe_cost: 9.67,
-    profit_per_unit: 25.33,
-    profit_margin_pct: 72.37,
-    batch_yield: 16,
-    ingredients: OREO_RECIPE_INGREDIENTS,
-    image_url:
-      'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=600&q=80',
-    is_active: true,
-  },
-  {
-    id: 3,
-    name: 'Red Velvet Cheesecake',
-    description:
-      'Cacao fino, color rubí intenso y un corazón horneado de cheesecake Philadelphia.',
-    sale_price: 45.0,
-    recipe_cost: 12.5,
-    profit_per_unit: 32.5,
-    profit_margin_pct: 72.22,
-    batch_yield: 16,
-    ingredients: [
-      { name: 'Harina & Cacao', quantity: 38, unit: 'g', cost: 1.8 },
-      { name: 'Mantequilla Gloria', quantity: 20, unit: 'g', cost: 3.7 },
-      { name: 'Queso Crema Philadelphia', quantity: 30, unit: 'g', cost: 4.1 },
-      { name: 'Empaque Individual Kraft', quantity: 1, unit: 'pza', cost: 2.9 },
-    ],
-    image_url:
-      'https://images.unsplash.com/photo-1618923834413-2770b904ee10?auto=format&fit=crop&w=600&q=80',
-    is_active: true,
-  },
-  {
-    id: 4,
-    name: 'Nutella Stuffed Bomb',
-    description:
-      'Galleta suave XXL rellena con 25g de Nutella cremosa líquida al centro y chispas.',
-    sale_price: 48.0,
-    recipe_cost: 14.2,
-    profit_per_unit: 33.8,
-    profit_margin_pct: 70.42,
-    batch_yield: 16,
-    ingredients: [
-      { name: 'Masa Mantequilla', quantity: 50, unit: 'g', cost: 5.2 },
-      { name: 'Nutella Relleno Centro', quantity: 25, unit: 'g', cost: 5.25 },
-      { name: 'Chispas Decoración', quantity: 15, unit: 'g', cost: 3.75 },
-      { name: 'Empaque Individual Kraft', quantity: 1, unit: 'pza', cost: 2.9 },
-    ],
-    image_url:
-      'https://images.unsplash.com/photo-1590080875515-8a3a8dc5735e?auto=format&fit=crop&w=600&q=80',
-    is_active: true,
-  },
-  {
-    id: 5,
-    name: 'Avena con Canela & Nueces',
-    description:
-      'Copos de avena tostada con mantequilla, canela de Ceilán, nuez pecana troceada y azúcar mascabado.',
-    sale_price: 35.0,
-    recipe_cost: 9.67,
-    profit_per_unit: 25.33,
-    profit_margin_pct: 72.37,
-    batch_yield: 16,
-    ingredients: OREO_RECIPE_INGREDIENTS,
-    image_url:
-      'https://images.unsplash.com/photo-1548365328-8c6db3220e4c?auto=format&fit=crop&w=600&q=80',
-    is_active: true,
-  },
-];
+export const INITIAL_MOCK_COOKIES: CookieProduct[] = [];
 
 // Ventas registradas combinando Esquema Individual ($35.00) y Esquema Promoción 3 x $90 ($30.00 c/u)
-export const INITIAL_MOCK_SALES: CookieSale[] = [
-  {
-    id: 1,
-    cookie_id: 1,
-    cookie_name: 'Galleta Artesanal Oreo & Chispas de Chocolate',
-    quantity: 1,
-    unit_price: 35.0,
-    unit_cost: 9.67,
-    total_revenue: 35.0,
-    total_cost: 9.67,
-    net_profit: 25.33,
-    sale_date: todayStr,
-    customer_name: 'Cliente Mostrador',
-    payment_method: 'Efectivo',
-    notes: 'Venta Individual ($35.00 MXN) • Ganancia +$25.33',
-  },
-  {
-    id: 2,
-    cookie_id: 1,
-    cookie_name: 'Galleta Artesanal Oreo & Chispas de Chocolate',
-    quantity: 3,
-    unit_price: 30.0,
-    unit_cost: 9.67,
-    total_revenue: 90.0,
-    total_cost: 29.01,
-    net_profit: 60.99,
-    sale_date: todayStr,
-    customer_name: 'Café La Terraza Roma',
-    payment_method: 'Transferencia',
-    notes: 'Promoción 3 x $90.00 MXN ($30 c/u) • Ganancia +$60.99',
-  },
-  {
-    id: 3,
-    cookie_id: 1,
-    cookie_name: 'Galleta Artesanal Oreo & Chispas de Chocolate',
-    quantity: 6,
-    unit_price: 30.0,
-    unit_cost: 9.67,
-    total_revenue: 180.0,
-    total_cost: 58.02,
-    net_profit: 121.98,
-    sale_date: yesterday,
-    customer_name: 'Boutique Gourmet Petit',
-    payment_method: 'Transferencia',
-    notes: '2x Paquetes Promo 3 x $90 ($30 c/u)',
-  },
-  {
-    id: 4,
-    cookie_id: 2,
-    cookie_name: 'Chispas Clásicas NY Style',
-    quantity: 3,
-    unit_price: 30.0,
-    unit_cost: 9.67,
-    total_revenue: 90.0,
-    total_cost: 29.01,
-    net_profit: 60.99,
-    sale_date: yesterday,
-    customer_name: 'Mariana López (Oficina)',
-    payment_method: 'Efectivo',
-    notes: 'Promoción 3 x $90.00 MXN',
-  },
-  {
-    id: 5,
-    cookie_id: 1,
-    cookie_name: 'Galleta Artesanal Oreo & Chispas de Chocolate',
-    quantity: 1,
-    unit_price: 35.0,
-    unit_cost: 9.67,
-    total_revenue: 35.0,
-    total_cost: 9.67,
-    net_profit: 25.33,
-    sale_date: twoDaysAgo,
-    customer_name: 'Carlos Mendoza',
-    payment_method: 'Tarjeta Débito',
-    notes: 'Venta Individual ($35.00 MXN)',
-  },
-  {
-    id: 6,
-    cookie_id: 1,
-    cookie_name: 'Galleta Artesanal Oreo & Chispas de Chocolate',
-    quantity: 3,
-    unit_price: 30.0,
-    unit_cost: 9.67,
-    total_revenue: 90.0,
-    total_cost: 29.01,
-    net_profit: 60.99,
-    sale_date: twoDaysAgo,
-    customer_name: 'Gimnasio FitZone Condesa',
-    payment_method: 'Transferencia',
-    notes: 'Promoción 3 x $90.00 MXN ($30 c/u)',
-  },
-];
+export const INITIAL_MOCK_SALES: CookieSale[] = [];
 
-export const INITIAL_MOCK_EXPENSES: Expense[] = [
-  {
-    id: 1,
-    title: 'Insumos Taller: Harina, Mantequilla y Galletas Oreo',
-    amount: 850.0,
-    category: 'Insumos Galletas',
-    date: todayStr,
-    payment_method: 'Tarjeta Débito',
-    notes: 'Ticket Insumos Receta 16 galletas',
-  },
-  {
-    id: 2,
-    title: 'Cajas de Empaque Kraft con Ventana Individual (100 pzas)',
-    amount: 290.0,
-    category: 'Empaques y Envíos',
-    date: todayStr,
-    payment_method: 'Transferencia',
-    notes: 'Empaque individual a $2.90 por pieza',
-  },
-  {
-    id: 3,
-    title: 'Recarga de Gas para Horno Industrial',
-    amount: 650.0,
-    category: 'Servicios y Luz',
-    date: yesterday,
-    payment_method: 'Efectivo',
-    notes: 'Cilindro 30kg cocina del taller',
-  },
-  {
-    id: 4,
-    title: 'Luz Eléctrica CFE Bimestral Taller',
-    amount: 890.0,
-    category: 'Servicios y Luz',
-    date: yesterday,
-    payment_method: 'Transferencia',
-    notes: 'Recibo luz correspondiente al bimestre',
-  },
-  {
-    id: 5,
-    title: 'Campañas Publicidad Instagram & Meta Ads',
-    amount: 350.0,
-    category: 'Marketing y Redes',
-    date: twoDaysAgo,
-    payment_method: 'Tarjeta Crédito',
-    notes: 'Promoción especial Galleta Oreo & Chispas 3x$90',
-  },
-  {
-    id: 6,
-    title: 'Gasolina para Entregas y Pedidos Locales',
-    amount: 400.0,
-    category: 'Transporte',
-    date: twoDaysAgo,
-    payment_method: 'Efectivo',
-    notes: 'Ruta de reparto zona Roma / Condesa / Polanco',
-  },
-  {
-    id: 7,
-    title: 'Despensa Personal y Frutas Semanal',
-    amount: 1250.0,
-    category: 'Hogar y Personales',
-    date: twoDaysAgo,
-    payment_method: 'Tarjeta Débito',
-    notes: 'Despensa familiar semanal',
-  },
-];
+export const INITIAL_MOCK_EXPENSES: Expense[] = [];
 
 export const MOCK_RECEIPT_SCAN_SAMPLE: ReceiptScanResult = {
-  merchant: 'Costco Wholesale México',
+  merchant: 'Comercio de ejemplo',
   date: todayStr,
   total_amount: 1687.8,
   subtotal: 1455.0,
   tax: 232.8,
   items: [
-    { name: 'Harina Trigo Especial 10Kg', quantity: 1, price: 320.0 },
-    { name: 'Mantequilla Gloria sin Sal 1Kg', quantity: 2, price: 370.0 },
-    { name: 'Chispas Chocolate Callebaut 2Kg', quantity: 1, price: 480.0 },
-    { name: 'Azúcar Mascabado 5Kg', quantity: 1, price: 190.0 },
-    { name: 'Extracto Vainilla Natural 250ml', quantity: 1, price: 95.0 },
+    { name: 'Producto de ejemplo', quantity: 1, price: 100.0 },
   ],
-  suggested_category: 'Insumos Galletas',
+  suggested_category: 'Insumos',
   confidence: 0.98,
-  raw_text: 'COSTCO WHOLESALE DE MEXICO\nSUCURSAL POLANCO\nFECHA: 2026-10-12\nTOTAL: $1,687.80\n¡GRACIAS POR SU COMPRA!',
+  raw_text: 'COMERCIO DE EJEMPLO\nFECHA: 2026-10-12\nTOTAL: $1,687.80\n¡GRACIAS POR SU COMPRA!',
 };
 
 /**
@@ -555,7 +152,7 @@ class MockDataRepository {
       ingredients: data.ingredients || OREO_RECIPE_INGREDIENTS,
       image_url:
         data.image_url ||
-        'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=600&q=80',
+        'data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20120%20120%27%3E%3Crect%20width=%27120%27%20height=%27120%27%20fill=%27%23FFEDD5%27/%3E%3Cpath%20d=%27M25%2062h70a35%2035%200%200%201-70%200z%27%20fill=%27%23F97316%27/%3E%3Crect%20x=%2720%27%20y=%2756%27%20width=%2780%27%20height=%278%27%20rx=%274%27%20fill=%27%23EA580C%27/%3E%3Cpath%20d=%27M50%2044c-6-8%206-10%200-18M64%2044c-6-8%206-10%200-18M78%2044c-6-8%206-10%200-18%27%20stroke=%27%23FDBA74%27%20stroke-width=%274%27%20fill=%27none%27%20stroke-linecap=%27round%27/%3E%3C/svg%3E',
       is_active: true,
       created_at: new Date().toISOString(),
     };
@@ -778,62 +375,13 @@ class MockDataRepository {
           ? 'Walmart Supercenter'
           : fileOrName && fileOrName.toLowerCase().includes('oxxo')
           ? 'Cadena Comercial OXXO'
-          : 'Costco Wholesale México',
+          : 'Comercio de ejemplo',
       date: todayStr,
     };
   }
 
   // --- Mock V2.0 Orders & Baking Pipeline ---
-  private mockOrders: any[] = [
-    {
-      id: 1,
-      customer_name: "Valeria Gómez",
-      customer_phone: "5512345678",
-      delivery_date: new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0],
-      order_date: todayStr,
-      status: "En Preparación",
-      payment_method: "Transferencia",
-      payment_status: "Pagado",
-      deposit_amount: 520.0,
-      items: [
-        { product_id: 1, product_name: "Galleta Artesanal Oreo & Chispas de Chocolate", quantity: 3, unit_price: 35.0, unit_cost: 9.67, subtotal: 105.0 },
-        { product_id: 2, product_name: "Chispas Clásicas NY Style", quantity: 5, unit_price: 35.0, unit_cost: 9.67, subtotal: 175.0 },
-        { product_id: 4, product_name: "Nutella Stuffed Bomb", quantity: 5, unit_price: 48.0, unit_cost: 14.20, subtotal: 240.0 }
-      ],
-      total_amount: 520.0,
-      total_cost: 148.36,
-      net_profit: 371.64,
-      notes: "Entrega corporativa 14:00 hrs",
-      whatsapp_message: "Hola Valeria Gómez, tu pedido es: 3x Oreo, 5x Chispas, 5x Nutella - Total: $520.0 MXN.",
-      whatsapp_url: "https://wa.me/5512345678",
-      stock_deducted: false,
-      created_at: new Date().toISOString()
-    },
-    {
-      id: 2,
-      customer_name: "Café Bella Vista",
-      customer_phone: "5598765432",
-      delivery_date: new Date(Date.now() + 86400000 * 5).toISOString().split('T')[0],
-      order_date: todayStr,
-      status: "Pendiente",
-      payment_method: "Transferencia",
-      payment_status: "Anticipo",
-      deposit_amount: 400.0,
-      items: [
-        { product_id: 1, product_name: "Galleta Artesanal Oreo & Chispas de Chocolate", quantity: 6, unit_price: 30.0, unit_cost: 9.67, subtotal: 180.0 },
-        { product_id: 2, product_name: "Chispas Clásicas NY Style", quantity: 13, unit_price: 30.0, unit_cost: 9.67, subtotal: 390.0 },
-        { product_id: 4, product_name: "Nutella Stuffed Bomb", quantity: 5, unit_price: 42.0, unit_cost: 14.20, subtotal: 210.0 }
-      ],
-      total_amount: 780.0,
-      total_cost: 254.75,
-      net_profit: 525.25,
-      notes: "Pedido semanal cafetería",
-      whatsapp_message: "Hola Café Bella Vista, tu pedido es: 6x Oreo, 13x Chispas, 5x Nutella - Total: $780.0 MXN.",
-      whatsapp_url: "https://wa.me/5598765432",
-      stock_deducted: false,
-      created_at: new Date().toISOString()
-    }
-  ];
+  private mockOrders: any[] = [];
 
   public getOrders(): any[] {
     return [...this.mockOrders];

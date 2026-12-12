@@ -86,9 +86,9 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace 'com.admmoney.app'
+    namespace 'com.mipuesto.app'
     defaultConfig {
-        applicationId 'com.admmoney.app'
+        applicationId 'com.mipuesto.app'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 3

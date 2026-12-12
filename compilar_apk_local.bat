@@ -1,5 +1,5 @@
 @echo off
-title Ventas — Compilar APK Local
+title MiPuesto — Compilar APK Local
 cd /d "%~dp0"
 
 echo ========================================================

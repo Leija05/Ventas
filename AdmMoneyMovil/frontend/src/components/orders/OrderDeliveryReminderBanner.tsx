@@ -78,7 +78,7 @@ export const OrderDeliveryReminderBanner: React.FC<OrderDeliveryReminderBannerPr
       Linking.openURL(order.whatsapp_url).catch(() => {});
     } else if (order.customer_phone) {
       const cleanPhone = order.customer_phone.replace(/\D/g, '');
-      const msg = encodeURIComponent(`Hola ${order.customer_name}, te escribo respecto a tu pedido de galletas que está programado para entrega.`);
+      const msg = encodeURIComponent(`Hola ${order.customer_name}, te escribo respecto a tu pedido de productos que está programado para entrega.`);
       Linking.openURL(`https://wa.me/${cleanPhone}?text=${msg}`).catch(() => {});
     }
   };

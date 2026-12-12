@@ -51,13 +51,13 @@ export const StickerGeneratorModal: React.FC<StickerGeneratorModalProps> = ({
   const activePhone = selectedPhoneKey === 'phone1' ? whatsappPhone1 : whatsappPhone2;
   const activeLabel = selectedPhoneKey === 'phone1' ? (whatsappLabel1 || 'Línea 1') : (whatsappLabel2 || 'Línea 2');
 
-  const waMessage = `¡Hola! Acabo de probar la galleta de ${cookie.name} y me encantó. Quiero hacer un nuevo pedido de ${businessName}.`;
+  const waMessage = `¡Hola! Acabo de probar ${cookie.name} y me encantó. Quiero hacer un nuevo pedido de ${businessName}.`;
   const qrUrl = buildWhatsAppLink(activePhone, waMessage);
 
   const handleShareSticker = async () => {
     try {
       await Share.share({
-        message: `*ETIQUETA DE EMPAQUE - ${businessName.toUpperCase()}*\n• Sabor: ${cookie.name}\n• Fecha de horneado: ${todayStr}\n• Consumo preferente: 7 días en envase sellado.\n• Pedidos por WhatsApp (${activeLabel}): ${formatDisplayPhone(activePhone)}\n• Enlace directo: ${qrUrl}`,
+        message: `*ETIQUETA DE EMPAQUE - ${businessName.toUpperCase()}*\n• Sabor: ${cookie.name}\n• Fecha de preparado: ${todayStr}\n• Consumo preferente: 7 días en envase sellado.\n• Pedidos por WhatsApp (${activeLabel}): ${formatDisplayPhone(activePhone)}\n• Enlace directo: ${qrUrl}`,
       });
     } catch {}
   };
@@ -225,7 +225,7 @@ export const StickerGeneratorModal: React.FC<StickerGeneratorModalProps> = ({
                   <Ionicons name="nutrition" size={16} color={t.textMain} />
                   <Text style={[styles.brandLogo, { color: t.textMain }]}>{businessName.toUpperCase()}</Text>
                 </View>
-                <Text style={[styles.tagline, { color: t.textSub }]}>REPOSTERÍA ARTESANAL DE ALTA GAMA</Text>
+                <Text style={[styles.tagline, { color: t.textSub }]}>PUNTO DE VENTA DE ALTA GAMA</Text>
               </View>
 
               <View style={[styles.stickerDivider, { backgroundColor: t.border }]} />
@@ -233,7 +233,7 @@ export const StickerGeneratorModal: React.FC<StickerGeneratorModalProps> = ({
               {/* Flavor Title */}
               <Text style={[styles.flavorTitle, { color: t.textMain }]}>{cookie.name}</Text>
               <Text style={[styles.flavorDesc, { color: t.textSub }]}>
-                {cookie.description || 'Elaborada artesanalmente con mantequilla pura e ingredientes premium seleccionados.'}
+                {cookie.description || 'Elaborada artesanalmente con insumo pura e insumos premium seleccionados.'}
               </Text>
 
               {/* QR and Details Container */}
@@ -260,7 +260,7 @@ export const StickerGeneratorModal: React.FC<StickerGeneratorModalProps> = ({
                       Horneada: {todayStr}
                     </Text>
                     <Text style={[styles.batchNote, { color: t.textSub }]}>
-                      Tanda fresca • Consérvese en lugar fresco y seco
+                      Lote fresca • Consérvese en lugar fresco y seco
                     </Text>
                   </View>
                 </View>
@@ -271,7 +271,7 @@ export const StickerGeneratorModal: React.FC<StickerGeneratorModalProps> = ({
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                   <Ionicons name="bulb-outline" size={13} color={t.textMain} />
                   <Text style={[styles.tipText, { color: t.textMain, flex: 1 }]}>
-                    <Text style={{ fontWeight: '800' }}>Tip Repostero:</Text> Caliéntala 10 segundos en microondas para saborearla como recién horneada.
+                    <Text style={{ fontWeight: '800' }}>Tip:</Text> Caliéntala 10 segundos en microondas para saborearla como recién preparada.
                   </Text>
                 </View>
               </View>

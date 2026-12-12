@@ -53,7 +53,7 @@ export const CookieCard: React.FC<CookieCardProps> = ({
   const batchRevenue = salePrice * batchYield;
   const batchProfit = profitPerUnit * batchYield;
 
-  // Promociones activas reales para esta galleta
+  // Promociones activas reales para este producto
   const activePromos = promotions.filter((p) => {
     if (!p.is_active) return false;
     if (p.target_type === 'all_products') return true;
@@ -149,11 +149,11 @@ export const CookieCard: React.FC<CookieCardProps> = ({
       const added = res?.units_added || batchYield;
       const newTotal = res?.new_stock_vitrina ?? ((cookie.stock_vitrina || 0) + added);
       Alert.alert(
-        '¡Tanda Horneada!',
+        '¡Lote Horneada!',
         `Se hornearon +${added} piezas de "${cookie.name}".\n\nStock actual en vitrina: ${newTotal} piezas listas para venta.\nLos insumos necesarios se descontaron automáticamente del almacén.`
       );
     } catch {
-      Alert.alert('Error', 'No se pudo registrar la tanda de horneado.');
+      Alert.alert('Error', 'No se pudo registrar el lote de preparado.');
     } finally {
       setIsBaking(false);
     }
@@ -235,7 +235,7 @@ export const CookieCard: React.FC<CookieCardProps> = ({
                   <Text style={[styles.techBoxLabel, { color: colors.emeraldLight }]} numberOfLines={1}>Rendimiento</Text>
                 </View>
                 <Text style={[styles.techBoxValue, { color: colors.emeraldLight }]} numberOfLines={1}>+${batchProfit.toFixed(2)}</Text>
-                <Text style={[styles.techBoxSub, { color: colors.emeraldLight }]} numberOfLines={1}>por tanda ({batchYield} pz)</Text>
+                <Text style={[styles.techBoxSub, { color: colors.emeraldLight }]} numberOfLines={1}>por lote ({batchYield} pz)</Text>
               </View>
             </View>
           </View>
@@ -260,7 +260,7 @@ export const CookieCard: React.FC<CookieCardProps> = ({
                 <>
                   <Ionicons name="flame" size={12} color={colors.emeraldLight} />
                   <Text style={[styles.backActionBtnText, { color: colors.emeraldLight }]} numberOfLines={1}>
-                    +1 Tanda (+{batchYield})
+                    +1 Lote (+{batchYield})
                   </Text>
                 </>
               )}
@@ -358,7 +358,7 @@ export const CookieCard: React.FC<CookieCardProps> = ({
 
             <View style={styles.headerInfo}>
               <Text style={[styles.cookieDesc, { color: colors.textMuted }]} numberOfLines={2}>
-                {cookie.description || 'Receta artesanal optimizada para alto rendimiento.'}
+                {cookie.description || 'Producto artesanal optimizada para alto rendimiento.'}
               </Text>
               <View style={styles.badgeRow}>
                 <View style={[styles.marginBadge, { backgroundColor: marginPct >= 60 ? (isDark ? 'rgba(16, 185, 129, 0.16)' : '#D1FAE5') : (isDark ? 'rgba(245, 158, 11, 0.16)' : '#FEF3C7') }]}>
@@ -406,7 +406,7 @@ export const CookieCard: React.FC<CookieCardProps> = ({
                   </Text>
                 </View>
                 <Text style={[styles.batchText, { color: colors.textDim }]} numberOfLines={1}>
-                  Tanda: {batchYield}
+                  Lote: {batchYield}
                 </Text>
               </View>
             </View>
@@ -556,7 +556,7 @@ export const CookieCard: React.FC<CookieCardProps> = ({
                 <>
                   <Ionicons name="flame" size={12} color={colors.amberLight} />
                   <Text style={[styles.bakeBtnText, { color: colors.amberLight, fontSize: isVeryNarrow ? 10 : 11 }]}>
-                    {isVeryNarrow ? `+ Horno (+${batchYield})` : `+ Hornear (+${batchYield})`}
+                    {isVeryNarrow ? `+ Cocina (+${batchYield})` : `+ Preparar (+${batchYield})`}
                   </Text>
                 </>
               )}
@@ -567,7 +567,7 @@ export const CookieCard: React.FC<CookieCardProps> = ({
           <View style={{ flexDirection: 'row', gap: isVeryNarrow ? 6 : 8, marginTop: 4 }}>
             {onInspect && (
               <Button
-                title="Receta"
+                title="Producto"
                 variant="secondary"
                 size="sm"
                 onPress={() => onInspect(cookie)}

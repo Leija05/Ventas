@@ -2,16 +2,20 @@ import React, { useState, useEffect } from 'react';
 import {
   LayoutDashboard,
   Receipt,
-  Cookie,
+  Store,
+  UtensilsCrossed,
   BarChart3,
   ScanLine,
   Plus,
   ShoppingBag,
   Sun,
-  Moon
+  Moon,
+  Settings
 } from 'lucide-react';
 import { BackendStatusBanner } from './BackendStatusBanner';
 import { Button } from '../ui/Button';
+import { useBusiness } from '../../context/BusinessContext';
+import { BusinessSettingsModal } from './BusinessSettingsModal';
 
 interface NavbarProps {
   activeTab: 'dashboard' | 'orders' | 'expenses' | 'cookies' | 'analytics';
@@ -39,6 +43,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onToggleTheme
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const { business } = useBusiness();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -59,10 +65,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Brand logo & title */}
         <div className="nav-brand" onClick={() => onTabChange('dashboard')}>
           <div className="brand-icon-wrapper">
-            <Cookie size={20} />
+            {business.logo ? <img src={business.logo} alt="" style={{ width: '100%', height: '100%', borderRadius: 'inherit', objectFit: 'cover' }} /> : <Store size={20} />}
           </div>
           <div className="brand-title">
-            Ventas <span className="brand-badge">Gestión de negocio</span>
+            {business.name} <span className="brand-badge">{business.slogan}</span>
           </div>
         </div>
 
@@ -95,10 +101,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             className={`nav-tab-btn ${activeTab === 'cookies' ? 'active' : ''}`}
             onClick={() => onTabChange('cookies')}
-            title="Tus recetas e inventario de ingredientes"
+            title="Tus productos e inventario de insumos"
           >
-            <Cookie size={16} />
-            <span>Recetas & Almacén</span>
+            <UtensilsCrossed size={16} />
+            <span>Productos & Almacén</span>
           </button>
           <button
             className={`nav-tab-btn ${activeTab === 'analytics' ? 'active' : ''}`}
@@ -129,6 +135,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             {theme === 'dark' ? <Sun size={17} color="#FDE047" /> : <Moon size={17} />}
           </button>
 
+          <button className="theme-toggle-btn" onClick={() => setIsSettingsOpen(true)} title="Mi negocio" aria-label="Datos de mi negocio">
+            <Settings size={17} />
+          </button>
+
           <Button
             variant="secondary"
             icon={<ScanLine size={15} />}
@@ -148,6 +158,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </Button>
         </div>
       </nav>
+      <BusinessSettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
     </header>
   );
 };

@@ -1,3 +1,4 @@
+import { useBusiness } from '../../context/BusinessContext';
 import React, { useState } from 'react';
 import { MessageCircle, FileText, Check, X, ExternalLink, Download, Sparkles, ShieldCheck } from 'lucide-react';
 import { Order, CookieSale } from '../../lib/types';
@@ -17,6 +18,7 @@ export const WhatsAppTicketModal: React.FC<WhatsAppTicketModalProps> = ({
   order,
   sale,
 }) => {
+  const { business } = useBusiness();
   const [includePdf, setIncludePdf] = useState(true);
   const [customNote, setCustomNote] = useState('');
 
@@ -43,7 +45,7 @@ export const WhatsAppTicketModal: React.FC<WhatsAppTicketModalProps> = ({
   // Items string
   let itemsSummary = '';
   if (isOrder && order?.items) {
-    itemsSummary = order.items.map((i) => `• ${i.quantity}x ${i.product_name || (i as any).cookie_name || 'Galleta'}`).join('\n');
+    itemsSummary = order.items.map((i) => `• ${i.quantity}x ${i.product_name || (i as any).cookie_name || 'Producto'}`).join('\n');
   } else if (sale) {
     itemsSummary = `• ${sale.quantity}x ${sale.cookie_name}`;
   }
@@ -64,7 +66,7 @@ export const WhatsAppTicketModal: React.FC<WhatsAppTicketModalProps> = ({
 
   // Build clean, detailed, and easy-to-read formatted message
   const lines: string[] = [
-    `🍪 *Lucky Cookies • Galletas y Postres* 🍪\n`,
+    `*${business.name}${business.slogan ? " • " + business.slogan : ""}*\n`,
     `¡Hola *${customerName}*! Muchas gracias por tu compra. Te compartimos el comprobante de tu ${isOrder ? 'pedido' : 'venta'}:\n`,
     `📋 *Comprobante Oficial • Ticket #${targetId}*`,
     `📅 *Fecha: ${deliveryDate}*`,
@@ -81,7 +83,7 @@ export const WhatsAppTicketModal: React.FC<WhatsAppTicketModalProps> = ({
     lines.push(`\n📄 *Descarga tu comprobante oficial en PDF con logo:*\n${pdfUrl}`);
   }
 
-  lines.push(`\n✨ ¡Muchas gracias por tu preferencia y que disfrutes mucho tus galletas! ❤️🍪`);
+  lines.push(`\n✨ ¡Muchas gracias por tu preferencia y que disfrutes mucho tus productos! ❤️🍪`);
 
   const fullMessage = lines.join('\n');
 
@@ -131,13 +133,13 @@ export const WhatsAppTicketModal: React.FC<WhatsAppTicketModalProps> = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.08))', paddingBottom: '0.85rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <img
-              src="/lucky_cookies_logo.png"
-              alt="Logo Lucky Cookies"
+              src={business.logo || "/icon-192.png"}
+              alt={`Logo ${business.name}`}
               style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #F59E0B' }}
             />
             <div>
               <span style={{ fontSize: '0.7rem', textTransform: 'uppercase', color: '#F59E0B', fontWeight: 800, letterSpacing: '0.8px' }}>
-                Lucky Cookies • Galletas y Postres
+                {business.name}
               </span>
               <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: 'var(--text-main, #FFFFFF)' }}>
                 Enviar Ticket por WhatsApp
@@ -220,7 +222,7 @@ export const WhatsAppTicketModal: React.FC<WhatsAppTicketModalProps> = ({
                   Generar e Incluir Ticket PDF Oficial
                 </div>
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-dim, #64748B)' }}>
-                  Con logo de Lucky Cookies, desglose y folio único
+                  Con tu logo, desglose y folio único
                 </div>
               </div>
             </div>

@@ -74,6 +74,7 @@ export default function CookiesScreen() {
     currency,
     privacyMode,
   } = useAppStore();
+  const businessName = useAppStore((state) => state.businessName) || 'Mi Puesto';
 
   const { width: screenWidth } = useWindowDimensions();
   const isNarrowScreen = screenWidth < 380;
@@ -256,8 +257,8 @@ export default function CookiesScreen() {
   };
 
   // Pricing calculations for current sale modal with dynamic promotions
-  const unitCost = selectedCookie ? selectedCookie.recipe_cost : 9.67;
-  const standardPrice = selectedCookie ? selectedCookie.sale_price : 35.0;
+  const unitCost = selectedCookie ? selectedCookie.recipe_cost : 0;
+  const standardPrice = selectedCookie ? selectedCookie.sale_price : 0;
 
   const activeCookiePromos = promotions.filter((p) => {
     if (!p.is_active) return false;
@@ -378,7 +379,7 @@ export default function CookiesScreen() {
           <View style={styles.headerTopRow}>
             <View style={[styles.eyebrowBadge, { backgroundColor: colors.amberBg, borderColor: colors.amberBorder }]}>
               <Ionicons name="sparkles" size={10} color={colors.amberLight} />
-              <Text style={[styles.eyebrowText, { color: colors.amberLight }]}>REPOSTERÍA ARTESANAL</Text>
+              <Text style={[styles.eyebrowText, { color: colors.amberLight }]}>PUNTO DE VENTA</Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
               <TouchableOpacity
@@ -409,7 +410,7 @@ export default function CookiesScreen() {
               ]}
               numberOfLines={1}
             >
-              Lucky Cookies
+              {businessName}
             </Text>
             <View
               style={[
@@ -454,7 +455,7 @@ export default function CookiesScreen() {
                 {privacyMode ? '••••••' : `+$${totalProfit.toFixed(2)}`}
               </Text>
               <Text style={[styles.statsSub, { color: colors.textDim }]} numberOfLines={1}>
-                {totalUnits} galletas vendidas
+                {totalUnits} productos vendidos
               </Text>
             </View>
 
@@ -493,7 +494,7 @@ export default function CookiesScreen() {
             contentContainerStyle={[styles.tabToggleRow, isNarrowScreen && { gap: 6 }]}
           >
             {[
-              { key: 'catalog', label: `Recetas (${cookies.length})`, icon: 'cafe', grad: gradients.amber },
+              { key: 'catalog', label: `Productos (${cookies.length})`, icon: 'cafe', grad: gradients.amber },
               { key: 'ingredients', label: `Insumos (${ingredients.length})`, icon: 'nutrition', grad: gradients.purple },
               { key: 'sales', label: `Ventas (${sales.length})`, icon: 'cart', grad: gradients.emerald },
               { key: 'promotions', label: `Promos (${promotions.length})`, icon: 'pricetag', grad: gradients.rose },
@@ -572,7 +573,7 @@ export default function CookiesScreen() {
                   ]}
                 >
                   <Ionicons name="add" size={14} color={colors.amberLight} />
-                  <Text style={[styles.subtabPillBtnText, { color: colors.amberLight }]}>Receta</Text>
+                  <Text style={[styles.subtabPillBtnText, { color: colors.amberLight }]}>Producto</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -984,7 +985,7 @@ export default function CookiesScreen() {
                   </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
                     <Badge label={`$${actionSheetCookie.sale_price.toFixed(2)} MXN`} variant="amber" />
-                    <Badge label={`Tanda: ${actionSheetCookie.batch_yield || 16} pzas`} variant="gray" />
+                    <Badge label={`Lote: ${actionSheetCookie.batch_yield || 16} pzas`} variant="gray" />
                   </View>
                 </View>
                 <TouchableOpacity
@@ -997,7 +998,7 @@ export default function CookiesScreen() {
 
               <View style={[styles.actionSheetDivider, { backgroundColor: colors.borderSubtle }]} />
 
-              {/* Option 1: Ver Receta & Costos */}
+              {/* Option 1: Ver Producto & Costos */}
               <TouchableOpacity
                 style={[styles.actionSheetItem, { backgroundColor: colors.bgTertiary, borderColor: colors.borderSubtle }]}
                 onPress={() => {
@@ -1010,7 +1011,7 @@ export default function CookiesScreen() {
                   <Ionicons name="book" size={19} color={colors.amberLight} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.actionSheetItemTitle, { color: colors.textMain }]}>Ver Receta & Costos</Text>
+                  <Text style={[styles.actionSheetItemTitle, { color: colors.textMain }]}>Ver Producto & Costos</Text>
                   <Text style={[styles.actionSheetItemSub, { color: colors.textDim }]}>
                     Desglose de insumos, ganancia y promociones
                   </Text>
@@ -1018,7 +1019,7 @@ export default function CookiesScreen() {
                 <Ionicons name="chevron-forward" size={17} color={colors.textDim} />
               </TouchableOpacity>
 
-              {/* Option 2: Editar Receta & Tanda */}
+              {/* Option 2: Editar Producto & Lote */}
               <TouchableOpacity
                 style={[styles.actionSheetItem, { backgroundColor: colors.bgTertiary, borderColor: colors.borderSubtle }]}
                 onPress={() => {
@@ -1031,9 +1032,9 @@ export default function CookiesScreen() {
                   <Ionicons name="pencil" size={19} color={colors.emeraldLight} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.actionSheetItemTitle, { color: colors.textMain }]}>Editar Receta & Tanda</Text>
+                  <Text style={[styles.actionSheetItemTitle, { color: colors.textMain }]}>Editar Producto & Lote</Text>
                   <Text style={[styles.actionSheetItemSub, { color: colors.textDim }]}>
-                    Modificar piezas por tanda, insumos y ganancia libre
+                    Modificar piezas por lote, insumos y ganancia libre
                   </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={17} color={colors.textDim} />
@@ -1081,7 +1082,7 @@ export default function CookiesScreen() {
                 <Ionicons name="chevron-forward" size={17} color={colors.textDim} />
               </TouchableOpacity>
 
-              {/* Option 5: Eliminar Galleta */}
+              {/* Option 5: Eliminar Producto */}
               <TouchableOpacity
                 style={[
                   styles.actionSheetItem,
@@ -1094,7 +1095,7 @@ export default function CookiesScreen() {
                   const target = actionSheetCookie;
                   setActionSheetCookie(null);
                   confirmAction({
-                    title: '¿Eliminar Galleta?',
+                    title: '¿Eliminar Producto?',
                     message: `¿Estás seguro de eliminar permanentemente "${target.name}" del catálogo?`,
                     confirmText: 'Sí, Eliminar',
                     type: 'danger',
@@ -1108,9 +1109,9 @@ export default function CookiesScreen() {
                   <Ionicons name="trash" size={19} color="#EF4444" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 14, fontWeight: '800', color: '#EF4444' }}>Eliminar Galleta</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '800', color: '#EF4444' }}>Eliminar Producto</Text>
                   <Text style={{ fontSize: 11, lineHeight: 16, color: theme === 'dark' ? '#FCA5A5' : '#991B1B', marginTop: 2 }}>
-                    Quitar permanentemente del catálogo y recetas
+                    Quitar permanentemente del catálogo y productos
                   </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={17} color="#EF4444" />
@@ -1216,7 +1217,7 @@ export default function CookiesScreen() {
               <View style={[styles.modalHeader, { borderBottomColor: colors.borderSubtle }]}>
                 <View>
                   <Text style={[styles.modalEyebrow, { color: colors.amberLight }]}>Caja Registradora</Text>
-                  <Text style={[styles.modalTitle, { color: colors.textMain }]}>Registrar Venta de Galleta</Text>
+                  <Text style={[styles.modalTitle, { color: colors.textMain }]}>Registrar Venta de Producto</Text>
                 </View>
                 <TouchableOpacity onPress={() => setIsSaleModalOpen(false)}>
                   <Ionicons name="close" size={22} color={colors.textMuted} />

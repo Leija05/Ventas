@@ -262,7 +262,7 @@ export default function ScannerScreen() {
       subtotal: 0,
       tax: 0,
       date: new Date().toISOString().split('T')[0],
-      suggested_category: 'Insumos Galletas',
+      suggested_category: 'Insumos',
       confidence: 1.0,
       raw_text: 'Registro manual de ticket',
       items: [],
@@ -287,7 +287,7 @@ export default function ScannerScreen() {
         subtotal: ticket.amount,
         tax: 0,
         date: ticket.date,
-        suggested_category: ticket.category || 'Insumos Galletas',
+        suggested_category: ticket.category || 'Insumos',
         confidence: 0.95,
         raw_text: `${ticket.merchant} - Total: $${ticket.amount}`,
         items: [
@@ -327,7 +327,7 @@ export default function ScannerScreen() {
         subtotal: 0,
         tax: 0,
         items: [],
-        suggested_category: 'Insumos Galletas',
+        suggested_category: 'Insumos',
         confidence: 0.5,
         raw_text: 'Ticket capturado listo para confirmar',
       };
@@ -345,7 +345,7 @@ export default function ScannerScreen() {
         subtotal: 0,
         tax: 0,
         items: [],
-        suggested_category: 'Insumos Galletas',
+        suggested_category: 'Insumos',
         confidence: 0.5,
         raw_text: 'Ticket capturado',
       });
@@ -391,7 +391,7 @@ export default function ScannerScreen() {
       id: 0,
       title: ticket.merchant ? `Compra ${ticket.merchant.replace(/^Compra\s+/i, '')}` : 'Ticket Capturado',
       amount: ticket.amount || 0,
-      category: ticket.category || 'Insumos Galletas',
+      category: ticket.category || 'Insumos',
       date: ticket.date || new Date().toISOString().split('T')[0],
       payment_method: ticket.scanResult?.payment_method || 'Efectivo',
       notes: 'Ticket escaneado y digitalizado',
@@ -446,7 +446,7 @@ export default function ScannerScreen() {
         subtotal: ticket.amount ? Number((ticket.amount / 1.16).toFixed(2)) : 0,
         tax: ticket.amount ? Number((ticket.amount - ticket.amount / 1.16).toFixed(2)) : 0,
         date: ticket.date || new Date().toISOString().split('T')[0],
-        suggested_category: ticket.category || 'Insumos Galletas',
+        suggested_category: ticket.category || 'Insumos',
         confidence: 0.95,
         raw_text: `${ticket.merchant} - Total: $${ticket.amount}`,
         items:
@@ -545,7 +545,7 @@ export default function ScannerScreen() {
                         subtotal: 0,
                         tax: 0,
                         items: [],
-                        suggested_category: 'Insumos Galletas',
+                        suggested_category: 'Insumos',
                         confidence: 0.5,
                         raw_text: 'Ticket capturado',
                       });
@@ -632,7 +632,7 @@ export default function ScannerScreen() {
                       subtotal: 0,
                       tax: 0,
                       items: [],
-                      suggested_category: 'Insumos Galletas',
+                      suggested_category: 'Insumos',
                       confidence: 0.5,
                       raw_text: 'Ticket capturado',
                     });

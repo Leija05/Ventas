@@ -48,10 +48,10 @@ export const CapacityBottleneckModal: React.FC<CapacityBottleneckModalProps> = (
             </div>
             <div>
               <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)' }}>
-                ¿Cuántas galletas puedes hornear hoy?
+                ¿Cuántas productos puedes preparar hoy?
               </h3>
               <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Revisión en tiempo real de tu despensa para saber qué ingrediente se te acabará primero.
+                Revisión en tiempo real de tu almacén para saber qué insumo se te acabará primero.
               </p>
             </div>
           </div>
@@ -136,7 +136,7 @@ export const CapacityBottleneckModal: React.FC<CapacityBottleneckModalProps> = (
                     <span style={{ fontSize: '2rem', fontWeight: 800, color: item.max_producible_units > 10 ? 'var(--pastel-blue-text)' : 'var(--accent-rose)' }}>
                       {item.max_producible_units}
                     </span>
-                    <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>piezas posibles con tu despensa</span>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>piezas posibles con tu almacén</span>
                   </div>
 
                   {item.limiting_ingredient && (
@@ -148,7 +148,7 @@ export const CapacityBottleneckModal: React.FC<CapacityBottleneckModalProps> = (
                         {item.limiting_ingredient.ingredient_name}
                       </div>
                       <div style={{ color: 'var(--pastel-honey-text)', fontSize: '0.75rem', marginTop: '3px', opacity: 0.9 }}>
-                        Tienes: <strong>{item.limiting_ingredient.available_stock} {item.limiting_ingredient.unit}</strong> (cada galleta lleva {item.limiting_ingredient.required_per_unit} {item.limiting_ingredient.unit})
+                        Tienes: <strong>{item.limiting_ingredient.available_stock} {item.limiting_ingredient.unit}</strong> (cada producto lleva {item.limiting_ingredient.required_per_unit} {item.limiting_ingredient.unit})
                       </div>
                     </div>
                   )}
@@ -178,7 +178,7 @@ export const CapacityBottleneckModal: React.FC<CapacityBottleneckModalProps> = (
                     }}
                   >
                     <Sparkles size={14} />
-                    Calcular Tanda para este Producto
+                    Calcular Lote para este Producto
                   </button>
                 )}
               </div>
@@ -189,7 +189,7 @@ export const CapacityBottleneckModal: React.FC<CapacityBottleneckModalProps> = (
           <div>
             <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '0.85rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               <Box size={15} />
-              Cajas, Bolsas y Listones
+              Cajas, bolsas y envases
             </h4>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
               {data?.packaging_capacities.map((pkg, idx) => (

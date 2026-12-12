@@ -29,7 +29,7 @@ interface ExpenseDetailModalProps {
 }
 
 const CATEGORIES = [
-  'Insumos Galletas',
+  'Insumos',
   'Empaques y Envíos',
   'Servicios y Luz',
   'Transporte',
@@ -213,7 +213,7 @@ export const ExpenseDetailModal: React.FC<ExpenseDetailModalProps> = ({
   };
 
   const getBadgeVariant = (cat: string) => {
-    if (cat.includes('Galletas')) return 'amber';
+    if (cat.includes('Productos')) return 'amber';
     if (cat.includes('Empaques')) return 'purple';
     if (cat.includes('Luz') || cat.includes('Servicios')) return 'cyan';
     return 'emerald';

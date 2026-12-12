@@ -28,22 +28,22 @@ def create_ingredient(data: IngredientCreate):
 def record_stock_purchase(ingredient_id: int, data: IngredientPurchaseCreate):
     updated = CookieService.record_stock_purchase(ingredient_id, data)
     if not updated:
-        raise HTTPException(status_code=404, detail="Ingrediente no encontrado")
+        raise HTTPException(status_code=404, detail="Insumo no encontrado")
     return updated
 
 @router.put("/ingredients/{ingredient_id}", response_model=IngredientResponse)
 def update_ingredient(ingredient_id: int, data: IngredientUpdate):
     updated = CookieService.update_ingredient(ingredient_id, data)
     if not updated:
-        raise HTTPException(status_code=404, detail="Ingrediente no encontrado")
+        raise HTTPException(status_code=404, detail="Insumo no encontrado")
     return updated
 
 @router.delete("/ingredients/{ingredient_id}")
 def delete_ingredient(ingredient_id: int):
     deleted = CookieService.delete_ingredient(ingredient_id)
     if not deleted:
-        raise HTTPException(status_code=404, detail="Ingrediente no encontrado")
-    return {"message": "Ingrediente eliminado"}
+        raise HTTPException(status_code=404, detail="Insumo no encontrado")
+    return {"message": "Insumo eliminado"}
 
 # ----------------- PRODUCTOS / RECETAS / ESCALADO ----------------- #
 @router.get("/products", response_model=List[CookieProductResponse])
@@ -54,7 +54,7 @@ def get_cookie_products(category: Optional[str] = Query(None)):
 def get_cookie_product(cookie_id: int):
     cookie = CookieService.get_cookie_by_id(cookie_id)
     if not cookie:
-        raise HTTPException(status_code=404, detail="Galleta no encontrada")
+        raise HTTPException(status_code=404, detail="Producto no encontrada")
     return cookie
 
 @router.post("/products", response_model=CookieProductResponse, status_code=201)
@@ -65,15 +65,15 @@ def create_cookie_product(data: CookieProductCreate):
 def update_cookie_product(cookie_id: int, data: CookieProductUpdate):
     updated = CookieService.update_cookie(cookie_id, data)
     if not updated:
-        raise HTTPException(status_code=404, detail="Galleta no encontrada")
+        raise HTTPException(status_code=404, detail="Producto no encontrada")
     return updated
 
 @router.delete("/products/{cookie_id}")
 def delete_cookie_product(cookie_id: int):
     deleted = CookieService.delete_cookie(cookie_id)
     if not deleted:
-        raise HTTPException(status_code=404, detail="Galleta no encontrada")
-    return {"message": "Galleta desactivada"}
+        raise HTTPException(status_code=404, detail="Producto no encontrada")
+    return {"message": "Producto desactivado"}
 
 @router.post("/products/{cookie_id}/bake", response_model=BakeBatchResponse)
 def bake_cookie_batch(cookie_id: int, data: BakeBatchRequest):
@@ -86,7 +86,7 @@ def bake_cookie_batch(cookie_id: int, data: BakeBatchRequest):
 def adjust_cookie_stock(cookie_id: int, new_stock: float = Query(..., ge=0)):
     updated = CookieService.adjust_stock(cookie_id, new_stock=new_stock)
     if not updated:
-        raise HTTPException(status_code=404, detail="Galleta no encontrada")
+        raise HTTPException(status_code=404, detail="Producto no encontrada")
     return updated
 
 # ----------------- HERRAMIENTAS: BATCH SCALER & CAPACIDAD ----------------- #
@@ -147,7 +147,7 @@ def get_sale_ticket_pdf(sale_id: int, note: Optional[str] = Query(None)):
         headers={"Content-Disposition": f"inline; filename=ticket_venta_{sale_id}.pdf"}
     )
 
-# ----------------- ANALÍTICA DE GALLETAS ----------------- #
+# ----------------- ANALÍTICA DE PRODUCTOS ----------------- #
 @router.get("/analytics")
 def get_cookie_analytics():
     return CookieService.get_cookie_analytics()

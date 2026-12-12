@@ -72,7 +72,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
       if (status !== 'granted') {
         Alert.alert(
           'Permiso Requerido',
-          'Se necesita permiso para acceder a la cámara y tomar la foto de la galleta.'
+          'Se necesita permiso para acceder a la cámara y tomar la foto de el producto.'
         );
         return;
       }
@@ -167,7 +167,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
   const batchYield = cookie.batch_yield || 16;
   const isUnitRecipe = cookie.is_unit_recipe ?? true;
 
-  // Insumos normalizados para 1 SOLA GALLETA
+  // Insumos normalizados para 1 pieza
   const unitIngredients = (cookie.ingredients || []).map((ing) => {
     const rawQty = typeof ing.quantity === 'number' ? ing.quantity : parseFloat(String(ing.quantity || 0));
     const rawCost = typeof ing.cost === 'number' ? ing.cost : parseFloat(String(ing.cost || 0));
@@ -196,7 +196,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
   const batchRevenue = salePrice * batchYield;
   const batchProfit = netProfit * batchYield;
 
-  // Números escalados para la tanda activa interactiva
+  // Números escalados para el lote activa interactiva
   const activeTanda = Math.max(1, scaledTanda || 12);
   const scaledIngCost = ingCost * activeTanda;
   const scaledPackCost = packCost * activeTanda;
@@ -204,7 +204,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
   const scaledRevenue = salePrice * activeTanda;
   const scaledProfit = netProfit * activeTanda;
 
-  // Filtrar promociones activas que apliquen a este producto (todo el menú o galleta específica)
+  // Filtrar promociones activas que apliquen a este producto (todo el menú o producto específica)
   const applicablePromotions = promotions.filter((p) => {
     if (!p.is_active) return false;
     if (p.target_type === 'all_products') return true;
@@ -265,7 +265,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
           ? 'Todo el Menú'
           : p.target_type === 'category'
           ? 'Categoría'
-          : 'Galleta Específica',
+          : 'Producto Específica',
       qty,
       promoRevenue,
       pricePerPiece,
@@ -284,8 +284,8 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
   const handleDeleteRecipe = () => {
     if (!onDeleteCookie) return;
     confirmAction({
-      title: '¿Eliminar Receta?',
-      message: `¿Deseas eliminar la receta "${cookie.name}" del catálogo?`,
+      title: '¿Eliminar Producto?',
+      message: `¿Deseas eliminar el producto "${cookie.name}" del catálogo?`,
       confirmText: 'Sí, Eliminar',
       type: 'danger',
       onConfirm: async () => {
@@ -330,7 +330,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
             <View style={[styles.header, { borderBottomColor: isDark ? '#2A303C' : '#E5E7EB' }]}>
               <View style={{ flex: 1, paddingRight: 8 }}>
                 <Text style={[styles.headerEyebrow, { color: colors.amberLight }]}>
-                  Estructura & Receta (1 Galleta)
+                  Estructura & Producto (1 Producto)
                 </Text>
                 <Text
                   style={[styles.headerTitle, { color: isDark ? '#F1F3F7' : '#181A1F' }]}
@@ -463,10 +463,10 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
 
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.descText, { color: isDark ? '#94A3B8' : '#475569' }]}>
-                    {cookie.description || 'Receta artesanal optimizada para alto margen de utilidad.'}
+                    {cookie.description || 'Producto artesanal optimizada para alto margen de utilidad.'}
                   </Text>
                   <View style={styles.tagRow}>
-                    <Badge label={`Tanda: ${batchYield} pzas`} variant="amber" />
+                    <Badge label={`Lote: ${batchYield} pzas`} variant="amber" />
                     <Badge label={`${marginPct.toFixed(2)}% Margen`} variant="emerald" />
                   </View>
                   <TouchableOpacity
@@ -502,7 +502,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
                   </Text>
                 </View>
 
-                {/* Esquema 1: Venta Individual ($35) */}
+                {/* Esquema 1: Venta Individual */}
                 <View
                   style={[
                     styles.schemeBox,
@@ -559,7 +559,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
                         Meta Lote ({batchYield} pzas)
                       </Text>
                       <Text style={{ fontSize: 9.5, color: colors.textDim }} numberOfLines={1}>
-                        Ganancia limpia por tanda completa
+                        Ganancia limpia por lote completa
                       </Text>
                     </View>
                     <Text style={[styles.schemeValGreen, { color: colors.emeraldLight, fontWeight: '900' }]} numberOfLines={1}>
@@ -671,7 +671,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
                       </Text>
                     </View>
                     <Text style={{ fontSize: 11, color: colors.textMuted, marginTop: 4, lineHeight: 15 }}>
-                      Esta galleta se vende con margen individual estándar (+${netProfit.toFixed(2)} MXN/pza). Puedes crear promociones en la pestaña 'Promos'.
+                      Este producto se vende con margen individual estándar (+${netProfit.toFixed(2)} MXN/pza). Puedes crear promociones en la pestaña 'Promos'.
                     </Text>
                   </View>
                 )}
@@ -695,7 +695,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
                       INSUMOS RECETA ({unitIngredients.length})
                     </Text>
                     <Text style={[styles.ingSubTitle, { color: isDark ? '#94A3B8' : '#64748B' }]} numberOfLines={1}>
-                      {activeTanda === 1 ? 'Pesos para 1 galleta' : `Tanda: ${activeTanda} galletas`}
+                      {activeTanda === 1 ? 'Pesos para 1 producto' : `Lote: ${activeTanda} productos`}
                     </Text>
                   </View>
                   <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
@@ -714,11 +714,11 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <Ionicons name="calculator-outline" size={15} color={colors.amberLight} />
                       <Text style={{ fontSize: 12, fontWeight: '800', color: isDark ? '#F1F3F7' : '#0F172A' }}>
-                        Escalar tanda simultáneamente:
+                        Escalar lote simultáneamente:
                       </Text>
                     </View>
                     <Badge
-                      label={`${activeTanda} ${activeTanda === 1 ? 'galleta' : 'piezas'}`}
+                      label={`${activeTanda} ${activeTanda === 1 ? 'producto' : 'piezas'}`}
                       variant={activeTanda === 1 ? 'gray' : 'amber'}
                     />
                   </View>
@@ -748,7 +748,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
                               },
                             ]}
                           >
-                            {pza === 1 ? '1 Galleta' : `${pza} pzas`}
+                            {pza === 1 ? '1 Producto' : `${pza} pzas`}
                           </Text>
                         </TouchableOpacity>
                       );
@@ -786,7 +786,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
                             {ing.name}
                           </Text>
                           <Text style={[styles.ingSub, { color: isDark ? '#94A3B8' : '#64748B' }]}>
-                            {scaledQty} {ing.unit} {activeTanda > 1 ? `(${ing.unitQty} ${ing.unit} x pza)` : 'para 1 galleta'} • {costSharePct.toFixed(1)}% costo
+                            {scaledQty} {ing.unit} {activeTanda > 1 ? `(${ing.unitQty} ${ing.unit} x pza)` : 'para 1 producto'} • {costSharePct.toFixed(1)}% costo
                           </Text>
                         </View>
                         <View style={{ alignItems: 'flex-end' }}>
@@ -808,7 +808,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
                 <View style={[styles.ingFooterBox, { backgroundColor: isDark ? '#1C2230' : '#FFFFFF', borderColor: isDark ? '#2E3A52' : '#E2E8F0' }]}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
                     <Text style={{ fontSize: 11, color: isDark ? '#94A3B8' : '#64748B' }}>
-                      Insumos ({activeTanda} {activeTanda === 1 ? 'galleta' : 'galletas'}):
+                      Insumos ({activeTanda} {activeTanda === 1 ? 'producto' : 'productos'}):
                     </Text>
                     <Text style={{ fontSize: 11, fontWeight: '700', color: isDark ? '#F1F3F7' : '#0F172A' }}>
                       ${scaledIngCost.toFixed(2)} MXN
@@ -824,7 +824,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
                   </View>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
                     <Text style={{ fontSize: 11, color: isDark ? '#94A3B8' : '#64748B' }}>
-                      Inversión Total de Tanda:
+                      Inversión Total de Lote:
                     </Text>
                     <Text style={{ fontSize: 11, fontWeight: '700', color: colors.roseLight }}>
                       ${scaledTotalCost.toFixed(2)} MXN
@@ -841,7 +841,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
                   <View style={{ height: 1, backgroundColor: isDark ? '#283144' : '#E2E8F0', marginVertical: 4 }} />
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Text style={{ fontSize: 12, fontWeight: '800', color: colors.emeraldLight }}>
-                      Ganancia Neta Libre de Tanda:
+                      Ganancia Neta Libre de Lote:
                     </Text>
                     <Text style={{ fontSize: 13, fontWeight: '900', color: colors.emeraldLight }}>
                       +${scaledProfit.toFixed(2)} MXN ({marginPct.toFixed(1)}%)
@@ -865,7 +865,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
               >
                 <Ionicons name="trash-outline" size={16} color={colors.roseLight} />
                 <Text style={[styles.deleteBtnText, { color: colors.roseLight }]}>
-                  Eliminar Receta del Catálogo
+                  Eliminar Producto del Catálogo
                 </Text>
               </TouchableOpacity>
             )}
@@ -924,7 +924,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
             </View>
 
             <Text style={[styles.pickerTitle, { color: isDark ? '#F1F3F7' : '#181A1F' }]}>
-              Foto de la Receta
+              Foto de la Producto
             </Text>
             <Text style={[styles.pickerSubtitle, { color: colors.textDim }]}>
               ¿Desde dónde deseas actualizar la foto de {cookie.name}?
@@ -949,7 +949,7 @@ export const CookieRecipeDetailModal: React.FC<CookieRecipeDetailModalProps> = (
                   Tomar Foto con la Cámara
                 </Text>
                 <Text style={[styles.pickerOptionSub, { color: colors.textDim }]}>
-                  Abre la cámara para capturar la galleta al instante
+                  Abre la cámara para capturar el producto al instante
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />

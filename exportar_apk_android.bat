@@ -1,5 +1,5 @@
 @echo off
-title Ventas — Exportar APK Nativo Android
+title MiPuesto — Exportar APK Nativo Android
 cd /d "%~dp0AdmMoneyMovil\frontend"
 echo ========================================================
 echo   EXPORTAR APK NATIVO DE ANDROID (Ventas)

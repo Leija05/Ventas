@@ -191,7 +191,7 @@ export const EditSaleModal: React.FC<EditSaleModalProps> = ({
                 <Text style={{ fontSize: 11, fontWeight: '800', color: colors.amberLight, textTransform: 'uppercase' }}>
                   Cálculo en Tiempo Real
                 </Text>
-                <Badge label={`${qtyNum} galletas`} variant="amber" />
+                <Badge label={`${qtyNum} productos`} variant="amber" />
               </View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <View>
@@ -224,7 +224,7 @@ export const EditSaleModal: React.FC<EditSaleModalProps> = ({
             {/* Field 2 & 3: Cantidad y Precio Unitario */}
             <View style={{ flexDirection: 'row', gap: 12 }}>
               <View style={[styles.inputGroup, { flex: 1 }]}>
-                <Text style={[styles.inputLabel, { color: colors.textDim }]}>Cantidad (Galletas)</Text>
+                <Text style={[styles.inputLabel, { color: colors.textDim }]}>Cantidad (Productos)</Text>
                 <TextInput
                   style={[styles.inputField, { backgroundColor: colors.bgTertiary, borderColor: colors.borderSubtle, color: colors.textMain, fontWeight: '800' }]}
                   value={quantity}
@@ -236,7 +236,7 @@ export const EditSaleModal: React.FC<EditSaleModalProps> = ({
               </View>
 
               <View style={[styles.inputGroup, { flex: 1.2 }]}>
-                <Text style={[styles.inputLabel, { color: colors.textDim }]}>Precio x Galleta ($ MXN)</Text>
+                <Text style={[styles.inputLabel, { color: colors.textDim }]}>Precio x Producto ($ MXN)</Text>
                 <TextInput
                   style={[styles.inputField, { backgroundColor: colors.bgTertiary, borderColor: colors.borderSubtle, color: colors.amberLight, fontWeight: '800' }]}
                   value={unitPrice}

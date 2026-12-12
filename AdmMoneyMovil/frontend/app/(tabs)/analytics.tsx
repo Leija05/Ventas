@@ -93,7 +93,7 @@ export default function AnalyticsScreen() {
   // Recipe performance
   const perfMap = new Map<string, { cookie_id: number; cookie_name: string; units_sold: number; revenue: number; profit: number }>();
   filteredSales.forEach((s) => {
-    const name = s.cookie_name || 'Galleta';
+    const name = s.cookie_name || 'Producto';
     const curr = perfMap.get(name) || {
       cookie_id: s.cookie_id,
       cookie_name: name,
@@ -128,11 +128,11 @@ export default function AnalyticsScreen() {
   const totalExp = Object.values(catTotals).reduce((a, b) => a + b, 0) || 1;
 
   const insumosExp = filteredExpenses
-    .filter((e) => e.category === 'Insumos Galletas' || e.expense_type === 'direct')
+    .filter((e) => e.category === 'Insumos' || e.expense_type === 'direct')
     .reduce((acc, curr) => acc + curr.amount, 0);
 
   const operativosExp = filteredExpenses
-    .filter((e) => e.category !== 'Insumos Galletas' && e.expense_type !== 'direct')
+    .filter((e) => e.category !== 'Insumos' && e.expense_type !== 'direct')
     .reduce((acc, curr) => acc + curr.amount, 0);
 
   const insumosPct = totalExpenses > 0 ? (insumosExp / totalExpenses) * 100 : 0;
@@ -277,7 +277,7 @@ export default function AnalyticsScreen() {
                   : ['#EFF6FF', '#FFFFFF']
               }
             >
-              <Text style={[styles.kpiLabel, { color: colors.textDim }]}>Galletas</Text>
+              <Text style={[styles.kpiLabel, { color: colors.textDim }]}>Productos</Text>
               <Text style={[styles.kpiValue, { color: colors.textMain }]}>
                 {totalUnits}
               </Text>
@@ -359,7 +359,7 @@ export default function AnalyticsScreen() {
 
             <View style={[styles.healthBarContainer, { backgroundColor: colors.bgTertiary, borderColor: colors.borderSubtle }]}>
               <View style={styles.healthMetricRow}>
-                <Text style={[styles.healthKey, { color: colors.textDim }]}>Ingresos Galletas:</Text>
+                <Text style={[styles.healthKey, { color: colors.textDim }]}>Ingresos Productos:</Text>
                 <Text style={styles.healthValGreen}>+${totalRev.toFixed(2)} MXN</Text>
               </View>
               <View style={styles.healthMetricRow}>
@@ -398,7 +398,7 @@ export default function AnalyticsScreen() {
                     activeReport === 'cookies' && { fontWeight: '800' },
                   ]}
                 >
-                  Top Galletas
+                  Top Productos
                 </Text>
               </TouchableOpacity>
 
@@ -459,10 +459,10 @@ export default function AnalyticsScreen() {
               gradient={theme === 'dark' ? ['#1C202B', '#14171F'] : ['#FFFFFF', '#F8FAFC']}
             >
               <View style={styles.cardTitleRow}>
-                <Text style={[styles.cardTitle, { color: colors.textMain }]}>Ranking de Galletas Más Vendidas</Text>
+                <Text style={[styles.cardTitle, { color: colors.textMain }]}>Ranking de Productos Más Vendidos</Text>
                 <Ionicons name="trophy" size={18} color={colors.amberLight} />
               </View>
-              <Text style={[styles.cardSub, { color: colors.textMuted }]}>Unidades y ganancia neta generada por receta</Text>
+              <Text style={[styles.cardSub, { color: colors.textMuted }]}>Unidades y ganancia neta generada por producto</Text>
 
               {performance.length === 0 ? (
                 <View style={styles.emptyReportBox}>
@@ -522,7 +522,7 @@ export default function AnalyticsScreen() {
                 <Ionicons name="pie-chart" size={18} color={colors.cyan} />
               </View>
               <Text style={[styles.cardSub, { color: colors.textMuted }]}>
-                Separación entre insumos de repostería y gastos generales operativos
+                Separación entre insumos de negocio y gastos generales operativos
               </Text>
 
               {/* 3 EJES FINANCIEROS CLAVE */}
@@ -595,7 +595,7 @@ export default function AnalyticsScreen() {
                   </Text>
                   {Object.entries(catTotals).map(([cat, amt]) => {
                     const pct = ((amt / totalExp) * 100).toFixed(2);
-                    const isBaking = cat === 'Insumos Galletas';
+                    const isBaking = cat === 'Insumos';
                     return (
                       <View key={cat} style={[styles.catRow, { borderBottomColor: colors.borderSubtle }]}>
                         <View style={{ flex: 1 }}>

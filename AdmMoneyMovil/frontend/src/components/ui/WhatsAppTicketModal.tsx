@@ -37,8 +37,9 @@ export const WhatsAppTicketModal: React.FC<WhatsAppTicketModalProps> = ({
 }) => {
   const colors = useThemeColors();
   const isDark = colors.isDark;
-  const businessName = useAppStore((state) => state.businessName) || 'Lucky Cookies';
-  const ticketFooterText = useAppStore((state) => state.ticketFooterText) || '¡Muchas gracias por tu preferencia y que disfrutes mucho tus galletas!';
+  const businessName = useAppStore((state) => state.businessName) || 'Mi Puesto';
+  const businessLogo = useAppStore((state) => state.businessLogo);
+  const ticketFooterText = useAppStore((state) => state.ticketFooterText) || '¡Muchas gracias por tu preferencia y que disfrutes mucho tus productos!';
 
   const extract10Digits = (raw: string) => {
     let digits = raw.replace(/\D/g, '');
@@ -124,7 +125,7 @@ export const WhatsAppTicketModal: React.FC<WhatsAppTicketModalProps> = ({
     const effectiveTotal = (discount > 0 && Math.abs(order.total_amount - rawSubtotal) < 0.01)
       ? Math.max(0, rawSubtotal - discount)
       : order.total_amount;
-    itemsSummary = `${totalQty} galletas (${order.items.map((i) => `${i.quantity}x ${i.product_name}`).join(', ')})`;
+    itemsSummary = `${totalQty} productos (${order.items.map((i) => `${i.quantity}x ${i.product_name}`).join(', ')})`;
     totalFormatted = `$${effectiveTotal.toFixed(2)} MXN`;
     paymentText = `${order.payment_method} (${order.payment_status})`;
     dateText = `Entrega: ${order.delivery_date}`;
@@ -254,7 +255,7 @@ export const WhatsAppTicketModal: React.FC<WhatsAppTicketModalProps> = ({
             <View style={[styles.header, { borderBottomColor: isDark ? '#2A303C' : '#E5E7EB' }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <Image
-                  source={require('../../../assets/lucky_cookies_logo.png')}
+                  source={businessLogo ? { uri: businessLogo } : require('../../../assets/icon.png')}
                   style={styles.logoImage}
                 />
                 <View>
@@ -359,7 +360,7 @@ export const WhatsAppTicketModal: React.FC<WhatsAppTicketModalProps> = ({
                   </Text>
                 </View>
                 <Text style={[styles.toggleDesc, { color: isDark ? '#9CA3AF' : '#6B7280' }]}>
-                  Adjunta el enlace oficial con logotipo de Lucky Cookies, desglose y comprobante.
+                  Adjunta el enlace oficial con tu logotipo, desglose y comprobante.
                 </Text>
                 {includePdf && (
                   <View style={styles.cryptoBadge}>

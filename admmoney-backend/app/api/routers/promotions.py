@@ -177,7 +177,7 @@ def delete_promotion(promo_id: int):
 def calculate_promotion(request: PromoCalculationRequest):
     """
     Calcula el impacto financiero y descuento exacto de una promoción dada
-    una lista de galletas/productos y cantidades.
+    una lista de productos/productos y cantidades.
     """
     db = get_db()
     
@@ -246,7 +246,7 @@ def calculate_promotion(request: PromoCalculationRequest):
     app_subtotal = sum(it.quantity * it.unit_price for it in applicable_items)
     
     if promo_type in ("combo_fixed_price", "fixed_combo"):
-        # Paquete cerrado (ej: 3 galletas por $90)
+        # Paquete cerrado (ej: 3 productos por $90)
         combo_units = promo.get("min_quantity") or promo.get("min_units") or 3
         combo_price = promo.get("discount_value") or promo.get("promo_price") or 90.0
         if app_units >= combo_units and combo_units > 0:

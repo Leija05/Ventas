@@ -160,7 +160,7 @@ export const AdjustVitrinaModal: React.FC<AdjustVitrinaModalProps> = ({
                 {cookie.name}
               </Text>
               <Text style={[styles.cookieSub, { color: colors.textDim }]}>
-                ${cookie.sale_price.toFixed(2)} MXN • Tanda: {cookie.batch_yield || 10} pzas
+                ${cookie.sale_price.toFixed(2)} MXN • Lote: {cookie.batch_yield || 10} pzas
               </Text>
               <View style={styles.currentBadge}>
                 <Ionicons name="storefront" size={11} color={colors.amberLight} />
@@ -247,7 +247,7 @@ export const AdjustVitrinaModal: React.FC<AdjustVitrinaModalProps> = ({
           </View>
 
           <Text style={[styles.helperText, { color: colors.textDim }]}>
-            Modifica directamente la cantidad disponible en vitrina para entrega inmediata cuando cuentes piezas sobrantes, repongas galletas o realices degustaciones.
+            Modifica directamente la cantidad disponible en vitrina para entrega inmediata cuando cuentes piezas sobrantes, repongas productos o realices degustaciones.
           </Text>
 
           {/* Botones de acción */}

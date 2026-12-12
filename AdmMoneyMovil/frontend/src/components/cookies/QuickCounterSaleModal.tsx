@@ -61,7 +61,7 @@ export const QuickCounterSaleModal: React.FC<QuickCounterSaleModalProps> = ({
   const colors = useThemeColors();
   const isDark = colors.isDark;
 
-  // Carrito de galletas: { [cookieId]: quantity }
+  // Carrito de productos: { [cookieId]: quantity }
   const [cart, setCart] = useState<{ [cookieId: number]: number }>({});
   const [selectedPromoId, setSelectedPromoId] = useState<number | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'Efectivo' | 'Transferencia'>('Efectivo');
@@ -293,7 +293,7 @@ export const QuickCounterSaleModal: React.FC<QuickCounterSaleModalProps> = ({
                     <Text style={[styles.badgeText, { color: colors.amberLight }]}>Caja Registradora</Text>
                   </View>
                   <Text style={[styles.itemCountText, { color: colors.textDim }]}>
-                    {totalPieces} {totalPieces === 1 ? 'galleta' : 'galletas'}
+                    {totalPieces} {totalPieces === 1 ? 'producto' : 'productos'}
                   </Text>
                 </View>
                 <Text style={[styles.title, { color: colors.textMain }]}>Venta Rápida de Mostrador</Text>
@@ -314,13 +314,13 @@ export const QuickCounterSaleModal: React.FC<QuickCounterSaleModalProps> = ({
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
-            {/* SECCIÓN 1: SELECCIONAR GALLETAS */}
+            {/* SECCIÓN 1: SELECCIONAR PRODUCTOS */}
             <View style={styles.sectionHeaderRow}>
               <Text style={[styles.sectionHeading, { color: colors.textMain }]}>
-                1. Selecciona las Galletas que Llevará
+                1. Selecciona las Productos que Llevará
               </Text>
               <Text style={{ fontSize: 11, color: colors.textDim }}>
-                {totalPieces > 0 ? `${totalPieces} pzas seleccionadas` : 'Toca + en cada galleta'}
+                {totalPieces > 0 ? `${totalPieces} pzas seleccionadas` : 'Toca + en cada producto'}
               </Text>
             </View>
 
@@ -614,7 +614,7 @@ export const QuickCounterSaleModal: React.FC<QuickCounterSaleModalProps> = ({
                 isSubmitting
                   ? 'Registrando Venta...'
                   : totalPieces === 0
-                  ? 'Selecciona al menos 1 galleta'
+                  ? 'Selecciona al menos 1 producto'
                   : `Cobrar $${finalRevenue.toFixed(2)} MXN (${paymentMethod})`
               }
               variant="amber"

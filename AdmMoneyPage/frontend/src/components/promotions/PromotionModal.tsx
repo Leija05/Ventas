@@ -36,7 +36,7 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({
   const [selectedProductIds, setSelectedProductIds] = useState<number[]>([]);
   const [minQuantity, setMinQuantity] = useState<string>('3');
   const [minOrderAmount, setMinOrderAmount] = useState<string>('0');
-  const [badgeText, setBadgeText] = useState('3 x $90');
+  const [badgeText, setBadgeText] = useState('2x1');
   const [colorTag, setColorTag] = useState('#F59E0B');
   const [isActive, setIsActive] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -57,15 +57,15 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({
       setColorTag(editingPromo.color_tag || '#F59E0B');
       setIsActive(editingPromo.is_active !== undefined ? editingPromo.is_active : true);
     } else {
-      setName('Combo 3 Galletas');
-      setDescription('Lleva 3 galletas artesanales por un precio especial de $90.');
+      setName('Combo 3 Productos');
+      setDescription('Lleva 3 productos artesanales por un precio especial de $90.');
       setPromoType('combo_fixed_price');
       setDiscountValue('90');
       setTargetType('all_products');
       setSelectedProductIds([]);
       setMinQuantity('3');
       setMinOrderAmount('0');
-      setBadgeText('3 x $90');
+      setBadgeText('2x1');
       setColorTag('#F59E0B');
       setIsActive(true);
     }
@@ -77,7 +77,7 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({
     if (type === 'combo_fixed_price') {
       setDiscountValue('90');
       setMinQuantity('3');
-      setBadgeText('3 x $90');
+      setBadgeText('2x1');
     } else if (type === 'percentage') {
       setDiscountValue('15');
       setMinQuantity('1');
@@ -203,7 +203,7 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ej: Trío Dulce, Docena Consentida..."
+              placeholder="Ej: Combo Familiar, 2x1..."
               className="custom-input"
               style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '10px' }}
             />
@@ -218,7 +218,7 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({
               required
               value={badgeText}
               onChange={(e) => setBadgeText(e.target.value)}
-              placeholder="Ej: 3 x $90, 15% OFF, 2x1..."
+              placeholder="Ej: 2x1, 15% OFF, Combo familiar..."
               className="custom-input"
               style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '10px' }}
             />
@@ -233,7 +233,7 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({
             type="text"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Ej: Lleva 3 galletas de cualquier sabor por solo $90 MXN"
+            placeholder="Ej: Lleva 3 productos de cualquier sabor por solo $90 MXN"
             className="custom-input"
             style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '10px' }}
           />
@@ -263,7 +263,7 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({
             >
               <ShoppingBag size={20} color={promoType === 'combo_fixed_price' ? 'var(--accent-color)' : 'var(--text-muted)'} />
               <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>Combo Precio</span>
-              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>ej. 3 x $90</span>
+              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>ej. 2x1</span>
             </button>
 
             <button
@@ -419,7 +419,7 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({
                 fontWeight: targetType === 'specific_products' ? 700 : 500
               }}
             >
-              🎯 Galletas Específicas
+              🎯 Productos Específicas
             </button>
 
             <button
@@ -454,7 +454,7 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({
               }}
             >
               <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
-                Selecciona las galletas o postres participantes:
+                Selecciona los productos o antojitos participantes:
               </div>
               {cookies.map((cookie) => {
                 const isSelected = selectedProductIds.includes(cookie.id);

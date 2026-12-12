@@ -34,7 +34,7 @@ class ExpenseResponse(ExpenseBase):
     class Config:
         from_attributes = True
 
-# ----------------- Insumos de Galletas & Packaging (Smart Inventory) ----------------- #
+# ----------------- Insumos & Packaging (Smart Inventory) ----------------- #
 class IngredientBase(BaseModel):
     name: str
     unit: str  # kg, g, pza, ml, l
@@ -59,7 +59,7 @@ class IngredientUpdate(BaseModel):
     min_stock_alert: Optional[float] = None
 
 class IngredientPurchaseCreate(BaseModel):
-    quantity: float = Field(..., gt=0)  # Cantidad comprada en la unidad del ingrediente
+    quantity: float = Field(..., gt=0)  # Cantidad comprada en la unidad del insumo
     total_cost: float = Field(..., gt=0)  # Costo total pagado
     supplier: Optional[str] = ""
     invoice_ref: Optional[str] = ""
@@ -74,7 +74,7 @@ class IngredientResponse(IngredientBase):
     class Config:
         from_attributes = True
 
-# ----------------- Productos / Galletas (BOM & Merma) ----------------- #
+# ----------------- Productos / Productos (BOM & Merma) ----------------- #
 class RecipeIngredientItem(BaseModel):
     name: str
     quantity: float
@@ -85,7 +85,7 @@ class RecipeIngredientItem(BaseModel):
 
 class CookieProductBase(BaseModel):
     name: str
-    category: Optional[str] = "Galletas Artesanales"
+    category: Optional[str] = "Productos"
     description: Optional[str] = ""
     sale_price: float = Field(..., gt=0)
     batch_yield: int = Field(default=16, gt=0)
@@ -261,7 +261,7 @@ class OrderResponse(BaseModel):
     class Config:
         from_attributes = True
 
-# ----------------- Horneado de Tandas (Bake Batch & Stock) ----------------- #
+# ----------------- Horneado de Lotes (Bake Batch & Stock) ----------------- #
 class BakeBatchRequest(BaseModel):
     batches: int = Field(default=1, ge=1, le=100)
 
@@ -371,7 +371,7 @@ class CookieSaleResponse(BaseModel):
 
 # ----------------- Promociones & Descuentos Dinámicos ----------------- #
 class PromotionBase(BaseModel):
-    name: str  # Ej. "Paquete Trío (3 x $90)", "Viernes Dulce 15% OFF"
+    name: str  # Ej. "Combo Familiar", "Viernes 15% OFF"
     description: Optional[str] = ""
     promo_type: str = "combo_fixed_price"  # "combo_fixed_price" | "percentage" | "fixed_amount" | "two_for_one" | "fixed_combo"
     scope: Optional[str] = "all_products"  # "all_products" | "specific_products" | "specific_category" | "order_total"

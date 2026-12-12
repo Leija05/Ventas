@@ -168,7 +168,7 @@ class ApiService {
     });
   }
 
-  // --- NEGOCIO DE GALLETAS: INSUMOS & SMART INVENTORY ---
+  // --- NEGOCIO: INSUMOS & SMART INVENTORY ---
   static async getIngredients(type?: string): Promise<Ingredient[]> {
     if (this.isMockActive()) {
       return mockRepository.getIngredients();
@@ -227,7 +227,7 @@ class ApiService {
     });
   }
 
-  // --- NEGOCIO DE GALLETAS: PRODUCTOS & RECETAS ---
+  // --- NEGOCIO: PRODUCTOS & RECETAS ---
   static async getCookies(category?: string): Promise<CookieProduct[]> {
     if (this.isMockActive()) {
       return mockRepository.getCookies();

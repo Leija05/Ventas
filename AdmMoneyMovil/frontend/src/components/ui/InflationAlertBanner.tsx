@@ -26,7 +26,7 @@ export const InflationAlertBanner: React.FC = () => {
     if (expenses.length === 0 || cookies.length === 0) return null;
 
     // Check for high-impact raw ingredient expenses
-    const butterExp = expenses.find((e) => e.title.toLowerCase().includes('mantequilla') || e.category.includes('Insumos'));
+    const butterExp = expenses.find((e) => e.title.toLowerCase().includes('insumo') || e.category.includes('Insumos'));
     const chocolateExp = expenses.find((e) => e.title.toLowerCase().includes('chocolate') || e.title.toLowerCase().includes('chispas'));
     const packExp = expenses.find((e) => e.title.toLowerCase().includes('caja') || e.title.toLowerCase().includes('empaque') || e.category.includes('Empaques'));
 
@@ -34,7 +34,7 @@ export const InflationAlertBanner: React.FC = () => {
     const triggerExp = butterExp || chocolateExp || packExp;
     if (!triggerExp) return null;
 
-    const ingName = triggerExp.title.toLowerCase().includes('mantequilla')
+    const ingName = triggerExp.title.toLowerCase().includes('insumo')
       ? 'Mantequilla'
       : triggerExp.title.toLowerCase().includes('chocolate')
       ? 'Chocolate'
@@ -79,7 +79,7 @@ export const InflationAlertBanner: React.FC = () => {
       setIsModalOpen(false);
       Alert.alert(
         '¡Precios Actualizados!',
-        `Se han actualizado ${inflationAnalysis.affectedCookies.length} recetas para proteger tu margen de ganancia.`
+        `Se han actualizado ${inflationAnalysis.affectedCookies.length} productos para proteger tu margen de ganancia.`
       );
     } catch {
       Alert.alert('Error', 'No se pudieron actualizar los precios.');
@@ -122,7 +122,7 @@ export const InflationAlertBanner: React.FC = () => {
                 {inflationAnalysis.ingredientName} subió en tus tickets
               </Text>
               <Text style={[styles.bannerSub, { color: colors.textMuted }]}>
-                {inflationAnalysis.affectedCookies.length} recetas afectadas • Toca para ver precios sugeridos
+                {inflationAnalysis.affectedCookies.length} productos afectados • Toca para ver precios sugeridos
               </Text>
             </View>
 

@@ -45,6 +45,7 @@ export default function OrdersScreen() {
     loadAllData,
     isLoading,
   } = useAppStore();
+  const businessName = useAppStore((state) => state.businessName) || 'Mi Puesto';
 
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>('Todos');
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
@@ -165,7 +166,7 @@ export default function OrdersScreen() {
         <View style={styles.headerTopRow}>
           <View style={[styles.eyebrowBadge, { backgroundColor: colors.amberBg, borderColor: colors.amberBorder }]}>
             <Ionicons name="sparkles" size={10} color={colors.amberLight} />
-            <Text style={[styles.eyebrowText, { color: colors.amberLight }]}>LUCKY COOKIES</Text>
+            <Text style={[styles.eyebrowText, { color: colors.amberLight }]}>{businessName.toUpperCase()}</Text>
           </View>
           <BackendHeartbeat compact />
         </View>
@@ -215,7 +216,7 @@ export default function OrdersScreen() {
                   adjustsFontSizeToFit
                   minimumFontScale={0.82}
                 >
-                  Plan Horno
+                  Plan Cocina
                 </Text>
               </TouchableOpacity>
 
@@ -265,7 +266,7 @@ export default function OrdersScreen() {
                 style={[styles.controlBtnWide, { backgroundColor: colors.bgTertiary, borderColor: colors.borderSubtle }]}
               >
                 <Ionicons name="flame" size={14} color={colors.amberLight} />
-                <Text style={[styles.controlBtnText, { color: colors.textMain }]}>Plan Horno</Text>
+                <Text style={[styles.controlBtnText, { color: colors.textMain }]}>Plan Cocina</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -347,7 +348,7 @@ export default function OrdersScreen() {
                           : `${pendingConfirmationOrders.length} Pedidos Web nuevos por confirmar`}
                       </Text>
                       <Text style={{ fontSize: 11, color: colors.textDim, marginTop: 1 }}>
-                        Toca aquí para verlos y mandarlos al horno
+                        Toca aquí para verlos y mandarlos al cocina
                       </Text>
                     </View>
                   </View>
@@ -423,7 +424,7 @@ export default function OrdersScreen() {
               </DoubleBezelCard>
             </View>
 
-            {/* 2. Sub-Row: Por Hornear & Listos p/ Entrega (2 spacious equal columns) */}
+            {/* 2. Sub-Row: Por Preparar & Listos p/ Entrega (2 spacious equal columns) */}
             <View style={styles.subMetricsRow}>
               <TouchableOpacity
                 style={{ flex: 1 }}
@@ -446,7 +447,7 @@ export default function OrdersScreen() {
                       adjustsFontSizeToFit
                       minimumFontScale={0.8}
                     >
-                      Por Hornear
+                      Por Preparar
                     </Text>
                   </View>
                   <Text style={[styles.subMetricVal, { color: colors.textMain }]}>
@@ -528,7 +529,7 @@ export default function OrdersScreen() {
                         {statusChip === 'Pedidos Web' && webOrders.length > 0
                           ? `Pedidos Web (${webOrders.length})`
                           : statusChip === 'En Preparación'
-                          ? 'En Horno'
+                          ? 'En Cocina'
                           : statusChip === 'Pagos Pendientes'
                           ? `Pagos Pendientes (${totalPendingPaymentsCount})`
                           : statusChip}

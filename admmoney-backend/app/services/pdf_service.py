@@ -9,7 +9,34 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
 ASSETS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets")
-LOGO_PATH = os.path.join(ASSETS_DIR, "lucky_cookies_logo.png")
+LOGO_PATH = os.path.join(ASSETS_DIR, "logo.png")
+
+
+def _biz() -> Dict[str, str]:
+    try:
+        from .business_service import get_business
+        return get_business()
+    except Exception:
+        return {"name": "Mi Puesto", "slogan": "", "phone": "", "logo": ""}
+
+
+def _logo_flowable(width, height):
+    """Logo subido por el negocio; si no hay, usa el logo por defecto."""
+    import base64
+    logo = _biz().get("logo", "")
+    if logo.startswith("data:image"):
+        try:
+            img = Image(BytesIO(base64.b64decode(logo.split(",", 1)[1])), width=width, height=height, kind="proportional")
+            img.hAlign = "CENTER"
+            return img
+        except Exception:
+            pass
+    if os.path.exists(LOGO_PATH):
+        img = Image(LOGO_PATH, width=width, height=height)
+        img.hAlign = "CENTER"
+        return img
+    return None
+
 
 def create_sale_ticket_pdf(sale: Dict[str, Any], note: Optional[str] = None) -> bytes:
     buffer = BytesIO()
@@ -78,18 +105,13 @@ def create_sale_ticket_pdf(sale: Dict[str, Any], note: Optional[str] = None) -> 
     
     story = []
     
-    # Logo
-    if os.path.exists(LOGO_PATH):
-        try:
-            img = Image(LOGO_PATH, width=28*mm, height=28*mm)
-            img.hAlign = 'CENTER'
-            story.append(img)
-            story.append(Spacer(1, 2*mm))
-        except Exception:
-            pass
+    _logo = _logo_flowable(28*mm, 28*mm)
+    if _logo is not None:
+        story.append(_logo)
+        story.append(Spacer(1, 2*mm))
             
     # Business Name & Subtitle
-    story.append(Paragraph("Lucky Cookies<br/>Galletas y Postres", title_style))
+    story.append(Paragraph(f"{_biz()['name']}<br/>{_biz()['slogan']}", title_style))
     story.append(Paragraph("Ticket Oficial de Venta", sub_style))
     story.append(Spacer(1, 3*mm))
     
@@ -126,7 +148,7 @@ def create_sale_ticket_pdf(sale: Dict[str, Any], note: Optional[str] = None) -> 
     
     # Product line
     qty = sale.get('quantity', 1)
-    name = sale.get('cookie_name', 'Galleta Artesanal')
+    name = sale.get('cookie_name', 'Producto')
     unit_price = float(sale.get('unit_price', 0.0))
     total_rev = float(sale.get('total_revenue', 0.0))
     
@@ -183,7 +205,7 @@ def create_sale_ticket_pdf(sale: Dict[str, Any], note: Optional[str] = None) -> 
     story.append(Spacer(1, 2*mm))
     
     footer_p1 = Paragraph("¡Gracias por endulzar tu día con nosotros!", sub_style)
-    footer_p2 = Paragraph("Lucky Cookies • Galletas y Postres", ParagraphStyle('F2', parent=sub_style, fontName='Helvetica-Bold', fontSize=7.5))
+    footer_p2 = Paragraph(f"{_biz()['name']} • {_biz()['slogan']}", ParagraphStyle('F2', parent=sub_style, fontName='Helvetica-Bold', fontSize=7.5))
     story.append(footer_p1)
     story.append(Spacer(1, 1*mm))
     story.append(footer_p2)
@@ -254,16 +276,12 @@ def create_order_ticket_pdf(order: Dict[str, Any], note: Optional[str] = None) -
     
     story = []
     
-    if os.path.exists(LOGO_PATH):
-        try:
-            img = Image(LOGO_PATH, width=28*mm, height=28*mm)
-            img.hAlign = 'CENTER'
-            story.append(img)
-            story.append(Spacer(1, 2*mm))
-        except Exception:
-            pass
+    _logo = _logo_flowable(28*mm, 28*mm)
+    if _logo is not None:
+        story.append(_logo)
+        story.append(Spacer(1, 2*mm))
             
-    story.append(Paragraph("Lucky Cookies<br/>Galletas y Postres", title_style))
+    story.append(Paragraph(f"{_biz()['name']}<br/>{_biz()['slogan']}", title_style))
     story.append(Paragraph("Comprobante de Pedido Programado", sub_style))
     story.append(Spacer(1, 3*mm))
     
@@ -302,7 +320,7 @@ def create_order_ticket_pdf(order: Dict[str, Any], note: Optional[str] = None) -
     items = order.get('items', [])
     for it in items:
         q = it.get('quantity', 1)
-        pname = it.get('product_name', 'Galleta Artesanal')
+        pname = it.get('product_name', 'Producto')
         subt = float(it.get('subtotal', 0.0))
         uprice = float(it.get('unit_price', 0.0))
         
@@ -351,7 +369,7 @@ def create_order_ticket_pdf(order: Dict[str, Any], note: Optional[str] = None) -
     story.append(Spacer(1, 2*mm))
     
     footer_p1 = Paragraph("¡Gracias por tu pedido y preferencia!", sub_style)
-    footer_p2 = Paragraph("Lucky Cookies • Galletas y Postres", ParagraphStyle('F2', parent=sub_style, fontName='Helvetica-Bold', fontSize=7.5))
+    footer_p2 = Paragraph(f"{_biz()['name']} • {_biz()['slogan']}", ParagraphStyle('F2', parent=sub_style, fontName='Helvetica-Bold', fontSize=7.5))
     story.append(footer_p1)
     story.append(Spacer(1, 1*mm))
     story.append(footer_p2)
@@ -362,7 +380,7 @@ def create_order_ticket_pdf(order: Dict[str, Any], note: Optional[str] = None) -
     return pdf_bytes
 
 
-def create_daily_summary_pdf(summary: Dict[str, Any], business_name: str = "Lucky Cookies") -> bytes:
+def create_daily_summary_pdf(summary: Dict[str, Any], business_name: str = "") -> bytes:
     buffer = BytesIO()
     page_width = 80 * mm
     page_height = 260 * mm
@@ -436,16 +454,12 @@ def create_daily_summary_pdf(summary: Dict[str, Any], business_name: str = "Luck
     
     story = []
     
-    if os.path.exists(LOGO_PATH):
-        try:
-            img = Image(LOGO_PATH, width=24*mm, height=24*mm)
-            img.hAlign = 'CENTER'
-            story.append(img)
-            story.append(Spacer(1, 2*mm))
-        except Exception:
-            pass
+    _logo = _logo_flowable(24*mm, 24*mm)
+    if _logo is not None:
+        story.append(_logo)
+        story.append(Spacer(1, 2*mm))
             
-    bname = business_name or "Lucky Cookies"
+    bname = business_name or _biz()["name"]
     story.append(Paragraph(bname.upper(), title_style))
     story.append(Paragraph("RESUMEN DEL DÍA", sub_style))
     story.append(Spacer(1, 2*mm))
@@ -526,7 +540,7 @@ def create_daily_summary_pdf(summary: Dict[str, Any], business_name: str = "Luck
         prod_rows = []
         for p in products:
             qty = p.get("quantity", 0)
-            pname = p.get("name", "Galleta")
+            pname = p.get("name", "Producto")
             prev = float(p.get("revenue", 0.0))
             prod_rows.append([
                 Paragraph(f"{qty}x {pname}", item_title),

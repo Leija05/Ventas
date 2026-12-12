@@ -26,7 +26,7 @@ export const lightColors = {
   brandBorder: '#BAE6FD',
   brandGlow: 'rgba(2, 132, 199, 0.16)',
 
-  // Pastel Miel / Ámbar Cálido (Galletas & Ventas - Calibrado para alto contraste en fondo claro)
+  // Pastel Miel / Ámbar Cálido (Productos & Ventas - Calibrado para alto contraste en fondo claro)
   amber: '#D97706',
   amberLight: '#B45309',
   amberBg: '#FEF3C7',

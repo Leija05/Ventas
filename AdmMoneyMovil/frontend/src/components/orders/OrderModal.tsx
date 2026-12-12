@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Order, OrderItem, CookieProduct, Promotion, Customer } from '../../lib/types';
 import { useThemeColors, radii, spacing } from '../../theme';
 import { DoubleBezelCard } from '../ui/DoubleBezelCard';
+import { useAppStore } from '../../stores/app.store';
 
 interface OrderModalProps {
   visible: boolean;
@@ -39,13 +40,14 @@ export const OrderModal: React.FC<OrderModalProps> = ({
   onSaveCustomer,
 }) => {
   const colors = useThemeColors();
+  const businessName = useAppStore((state) => state.businessName) || 'Mi Puesto';
   const isDark = colors.isDark;
 
   const todayStr = new Date().toISOString().split('T')[0];
   const tomorrowStr = new Date(Date.now() + 86400000).toISOString().split('T')[0];
   const inTwoDaysStr = new Date(Date.now() + 172800000).toISOString().split('T')[0];
 
-  // Wizard Step State (1: Cliente, 2: Galletas & Promos, 3: Pago & Resumen)
+  // Wizard Step State (1: Cliente, 2: Productos & Promos, 3: Pago & Resumen)
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
 
   // Form Fields
@@ -201,7 +203,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
       return;
     }
     if (nextStep === 3 && items.length === 0) {
-      Alert.alert('Galletas requeridas', 'Agrega al menos una galleta a la orden para continuar.');
+      Alert.alert('Productos requeridos', 'Agrega al menos un producto a la orden para continuar.');
       return;
     }
 
@@ -281,7 +283,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
 
   const handleRemoveItem = (index: number) => {
     if (items.length <= 1) {
-      Alert.alert('Atención', 'El pedido debe tener al menos una galleta.');
+      Alert.alert('Atención', 'El pedido debe tener al menos un producto.');
       return;
     }
     setItems((prev) => prev.filter((_, i) => i !== index));
@@ -334,7 +336,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
     const meetsOrderAmt = rawTotal >= minOrderAmt;
 
     if (!meetsUnits) {
-      promoRequirementMessage = `Faltan ${minUnits - eligibleUnits} galleta(s) para activar esta promoción.`;
+      promoRequirementMessage = `Faltan ${minUnits - eligibleUnits} producto(s) para activar esta promoción.`;
     } else if (!meetsOrderAmt) {
       promoRequirementMessage = `Requiere un pedido mínimo de $${minOrderAmt.toFixed(2)} MXN (actual: $${rawTotal.toFixed(2)}).`;
     } else {
@@ -376,7 +378,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
       return;
     }
     if (items.length === 0) {
-      Alert.alert('Faltan Datos', 'Agrega al menos una galleta al pedido.');
+      Alert.alert('Faltan Datos', 'Agrega al menos un producto al pedido.');
       goToStep(2);
       return;
     }
@@ -469,10 +471,10 @@ export const OrderModal: React.FC<OrderModalProps> = ({
               </TouchableOpacity>
 
               <View style={{ alignItems: 'center', flex: 1, paddingHorizontal: 6 }}>
-                <View style={styles.luckyBadgeRow}>
+                <View style={styles.brandBadgeRow}>
                   <Ionicons name="sparkles" size={11} color={colors.amberLight} />
-                  <Text style={[styles.luckyBadgeText, { color: colors.amberLight }]}>
-                    LUCKY COOKIES
+                  <Text style={[styles.brandBadgeText, { color: colors.amberLight }]}>
+                    {businessName.toUpperCase()}
                   </Text>
                 </View>
                 <Text style={[styles.topBarTitle, { color: colors.textMain }]} numberOfLines={1}>
@@ -552,7 +554,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                   </Text>
                 </TouchableOpacity>
 
-                {/* Step 2: Galletas & Promociones */}
+                {/* Step 2: Productos & Promociones */}
                 <TouchableOpacity
                   onPress={() => goToStep(2)}
                   activeOpacity={0.8}
@@ -585,7 +587,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                       },
                     ]}
                   >
-                    Galletas
+                    Productos
                   </Text>
                 </TouchableOpacity>
 
@@ -935,7 +937,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <Ionicons name="nutrition-outline" size={16} color={colors.amberLight} />
                         <Text style={[styles.sectionTitle, { color: colors.textMain, marginBottom: 0 }]}>
-                          Galletas del Pedido
+                          Productos del Pedido
                         </Text>
                       </View>
                       <TouchableOpacity
@@ -1181,7 +1183,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                   <View style={[styles.stepTwoSummaryBar, { backgroundColor: isDark ? '#141824' : '#F1F5F9', borderColor: colors.borderSubtle }]}>
                     <View>
                       <Text style={[styles.stepTwoSummaryUnits, { color: colors.textMuted }]}>
-                        {totalUnits} galletas seleccionadas
+                        {totalUnits} productos seleccionados
                       </Text>
                       <Text style={[styles.stepTwoSummaryTotal, { color: colors.textMain }]}>
                         Subtotal: <Text style={{ color: colors.amberLight, fontWeight: '900' }}>${finalTotal.toFixed(2)} MXN</Text>
@@ -1467,14 +1469,14 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                       </View>
                     </View>
 
-                    {/* Resumen Bloque 2: Galletas & Promociones con botón de editar */}
+                    {/* Resumen Bloque 2: Productos & Promociones con botón de editar */}
                     <View style={[styles.reviewSectionBlock, { borderColor: isDark ? '#20293D' : '#E2E8F0', marginTop: 10 }]}>
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                         <View style={{ flex: 1, paddingRight: 8 }}>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 4 }}>
                             <Ionicons name="nutrition" size={13} color={colors.amberLight} />
                             <Text style={[styles.reviewBlockTitle, { color: colors.textMain }]}>
-                              {totalUnits} galletas seleccionadas
+                              {totalUnits} productos seleccionados
                             </Text>
                           </View>
                           {items.map((it, i) => (
@@ -1634,13 +1636,13 @@ const styles = StyleSheet.create({
     paddingTop: 6,
     paddingBottom: 10,
   },
-  luckyBadgeRow: {
+  brandBadgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     marginBottom: 1,
   },
-  luckyBadgeText: {
+  brandBadgeText: {
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.8,

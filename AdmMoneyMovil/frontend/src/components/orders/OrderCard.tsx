@@ -36,7 +36,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
       case 'Listo':
         return { bg: colors.brandBg, text: colors.brandText, border: colors.brandBorder, label: 'Listo p/ Entrega' };
       case 'En Preparación':
-        return { bg: colors.amberBg, text: colors.amberText, border: colors.amberBorder, label: 'En Horno' };
+        return { bg: colors.amberBg, text: colors.amberText, border: colors.amberBorder, label: 'En Cocina' };
       case 'Cancelado':
         return { bg: colors.roseBg, text: colors.roseText, border: colors.roseBorder, label: 'Cancelado' };
       case 'Pendiente':
@@ -168,7 +168,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Ionicons name="flame" size={14} color="#FFFFFF" />
-            <Text style={styles.confirmWebBannerText}>Confirmar Pedido Web y Hornear</Text>
+            <Text style={styles.confirmWebBannerText}>Confirmar Pedido Web y Preparar</Text>
           </View>
           <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
         </TouchableOpacity>

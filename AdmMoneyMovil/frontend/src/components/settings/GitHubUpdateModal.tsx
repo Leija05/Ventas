@@ -291,7 +291,7 @@ export const GitHubUpdateModal: React.FC<GitHubUpdateModalProps> = ({
           >
             <Ionicons name="open-outline" size={13} color={colors.textMuted} />
             <Text style={[styles.githubLinkText, { color: colors.textMuted }]}>
-              Ver notas completas en GitHub (Leija05/AdmMoney)
+              Ver notas completas en GitHub (Leija05/Ventas)
             </Text>
           </TouchableOpacity>
         </DoubleBezelCard>

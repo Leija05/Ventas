@@ -50,7 +50,7 @@ export interface NewDetectedItem {
 }
 
 const CATEGORIES = [
-  'Insumos Galletas',
+  'Insumos',
   'Empaques y Envíos',
   'Servicios y Luz',
   'Transporte',
@@ -205,7 +205,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
 
       const isOperationalCat =
         scanResult.suggested_category &&
-        !scanResult.suggested_category.includes('Galletas') &&
+        !scanResult.suggested_category.includes('Productos') &&
         !scanResult.suggested_category.includes('Empaques');
 
       if (isOperationalCat) {
@@ -373,7 +373,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
       let updatedStockCount = 0;
       let newRegisteredCount = 0;
 
-      // Solo actualizar inventario de almacén si el usuario seleccionó "Insumos de Galletas"
+      // Solo actualizar inventario de almacén si el usuario seleccionó "Insumos"
       if (expenseTarget === 'baking') {
         // 1. Update stock for registered ingredients
         for (const match of matchedExisting) {
@@ -428,8 +428,8 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
 
       const finalCategory =
         expenseTarget === 'baking'
-          ? (category === 'Otros Gastos' || category === 'Servicios y Luz' ? 'Insumos Galletas' : category)
-          : (category === 'Insumos Galletas' ? 'Otros Gastos' : category);
+          ? (category === 'Otros Gastos' || category === 'Servicios y Luz' ? 'Insumos' : category)
+          : (category === 'Insumos' ? 'Otros Gastos' : category);
 
       // 3. Save Expense record
       await onConfirm({
@@ -462,7 +462,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
           summaryMsg += `\n\nInventario Almacén:\n• ${updatedStockCount} insumo(s) existente(s) sumados a su stock.\n• ${newRegisteredCount} nuevo(s) insumo(s) registrados con éxito.`;
         }
       } else {
-        summaryMsg += '\n\nComprobante y productos digitalizados con éxito. Almacén de repostería sin cambios (Gasto Operativo General).';
+        summaryMsg += '\n\nComprobante y productos digitalizados con éxito. Almacén de negocio sin cambios (Gasto Operativo General).';
       }
       Alert.alert('¡Ticket Procesado!', summaryMsg);
       onClose();
@@ -544,13 +544,13 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
               </View>
             )}
 
-            {/* SELECTOR EXPLÍCITO: ¿PARA GALLETAS O GASTO GENERAL? */}
+            {/* SELECTOR EXPLÍCITO: ¿PARA INSUMOS O GASTO GENERAL? */}
             <View style={[styles.targetSelectorCard, { backgroundColor: colors.bgTertiary, borderColor: colors.borderSubtle }]}>
               <Text style={[styles.targetSelectorTitle, { color: colors.textMain }]}>
                 ¿Para qué es este ticket?
               </Text>
               <Text style={[styles.targetSelectorSub, { color: colors.textMuted }]}>
-                Elige si compraste insumos de galletas o solo registras un gasto operativo/general.
+                Elige si compraste insumos o solo registras un gasto operativo/general.
               </Text>
 
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
@@ -558,7 +558,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
                   activeOpacity={0.8}
                   onPress={() => {
                     setExpenseTarget('baking');
-                    setCategory('Insumos Galletas');
+                    setCategory('Insumos');
                   }}
                   style={[
                     styles.targetOptionBtn,
@@ -583,11 +583,11 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
                         { color: expenseTarget === 'baking' ? colors.amberLight : colors.textMain },
                       ]}
                     >
-                      Insumos Galletas
+                      Insumos
                     </Text>
                   </View>
                   <Text style={[styles.targetOptionDesc, { color: colors.textMuted }]}>
-                    Actualiza almacén y recetas de repostería
+                    Actualiza almacén y productos de negocio
                   </Text>
                 </TouchableOpacity>
 
@@ -627,7 +627,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
                     </Text>
                   </View>
                   <Text style={[styles.targetOptionDesc, { color: colors.textMuted }]}>
-                    Digitaliza ticket sin alterar insumos de repostería
+                    Digitaliza ticket sin alterar insumos de negocio
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -717,7 +717,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
                 </View>
 
                 <Text style={{ fontSize: 11.5, color: colors.textMain, lineHeight: 16, marginBottom: 12 }}>
-                  Los siguientes artículos se registrarán en tu comprobante digital y en las estadísticas de gastos generales, <Text style={{ fontWeight: '800' }}>sin alterar los insumos ni recetas de galletas</Text>:
+                  Los siguientes artículos se registrarán en tu comprobante digital y en las estadísticas de gastos generales, <Text style={{ fontWeight: '800' }}>sin alterar los insumos ni productos</Text>:
                 </Text>
 
                 <View style={{ gap: 7 }}>

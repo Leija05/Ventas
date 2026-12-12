@@ -19,7 +19,7 @@ class AnalyticsService:
                 "$match": {
                     "$or": [
                         {"expense_type": "direct"},
-                        {"category": {"$in": ["Insumos Galletas", "Empaques y Envíos"]}}
+                        {"category": {"$in": ["Insumos", "Empaques y Envíos"]}}
                     ]
                 }
             },
@@ -28,7 +28,7 @@ class AnalyticsService:
         total_direct_expenses = float(direct_res[0]["total"]) if direct_res else 0.0
         total_operational_expenses = round(total_all_expenses - total_direct_expenses, 2)
 
-        # 2. Métricas del negocio de galletas (Ventas directas + Pedidos completados)
+        # 2. Métricas del negocio de productos (Ventas directas + Pedidos completados)
         cookie_analytics = CookieService.get_cookie_analytics()
         total_cookie_revenue = cookie_analytics["total_revenue"]
         reinvestment_fund = cookie_analytics["total_cost"]  # Capital reservado para reponer insumos
@@ -222,7 +222,7 @@ class AnalyticsService:
 
         prod_map: Dict[str, Dict[str, Any]] = {}
         for s in sales:
-            cname = s.get("cookie_name", "Galleta")
+            cname = s.get("cookie_name", "Producto")
             if cname not in prod_map:
                 prod_map[cname] = {
                     "name": cname,

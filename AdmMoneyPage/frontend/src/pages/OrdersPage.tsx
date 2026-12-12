@@ -88,7 +88,7 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({
   const handleDeleteOrder = async (orderId: number) => {
     const ok = await showConfirm({
       title: '¿Eliminar este pedido permanentemente?',
-      message: 'Esta acción cancelará la orden y revertirá las piezas de la matriz de horneado.',
+      message: 'Esta acción cancelará la orden y revertirá las piezas de la matriz de preparado.',
       confirmText: 'Sí, Eliminar Pedido',
       type: 'danger'
     });
@@ -132,7 +132,7 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({
             Control de Pedidos & Entregas
           </h1>
           <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-            Anota pedidos, genera ticket para WhatsApp y revisa qué galletas hornear cada día
+            Anota pedidos, genera ticket para WhatsApp y revisa qué productos preparar cada día
           </p>
         </div>
 
@@ -187,7 +187,7 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({
             }}
           >
             <Flame size={16} />
-            <span>¿Qué hornear hoy? ({bakingSheet?.total_all_units || 0} pzs)</span>
+            <span>¿Qué preparar hoy? ({bakingSheet?.total_all_units || 0} pzs)</span>
           </button>
         </div>
 
@@ -447,7 +447,7 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({
                   Matriz de Producción de Horneado por Día y Variedad
                 </h3>
                 <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                  Calcula de forma automática la cantidad de piezas a hornear por tanda
+                  Calcula de forma automática la cantidad de piezas a preparar por lote
                 </p>
               </div>
 
@@ -467,7 +467,7 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({
                       </th>
                     ))}
                     <th style={{ padding: '0.9rem 1rem', textAlign: 'right', fontWeight: 700, color: 'var(--text-main)' }}>
-                      Total Galletas
+                      Total Productos
                     </th>
                   </tr>
                 </thead>
@@ -517,10 +517,10 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({
               <div>
                 <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Layers size={18} color="var(--pastel-blue-text)" />
-                  Ingredientes necesarios para hornear todo
+                  Insumos necesarios para preparar todo
                 </h4>
                 <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                  Total de ingredientes necesarios para las {bakingSheet?.total_all_units || 0} galletas programadas
+                  Total de insumos necesarios para los {bakingSheet?.total_all_units || 0} productos programados
                 </p>
               </div>
             </div>

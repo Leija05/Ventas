@@ -44,7 +44,7 @@ export const CookieSaleModal: React.FC<CookieSaleModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const selectedCookie = cookies.find((c) => c.id === selectedCookieId) || cookies[0];
-  const unitCost = selectedCookie ? selectedCookie.recipe_cost : 9.67;
+  const unitCost = selectedCookie ? selectedCookie.recipe_cost : 0;
   const standardPrice = selectedCookie ? selectedCookie.sale_price : 35.0;
 
   // Active promotions applicable to this cookie
@@ -138,7 +138,7 @@ export const CookieSaleModal: React.FC<CookieSaleModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Registrar Venta de Galletas"
+      title="Registrar Venta de Productos"
       maxWidth="580px"
       footer={
         <>
@@ -159,7 +159,7 @@ export const CookieSaleModal: React.FC<CookieSaleModalProps> = ({
     >
       <form onSubmit={handleSubmit}>
         <div className="form-group">
-          <label className="form-label">Selecciona la Galleta</label>
+          <label className="form-label">Selecciona la Producto</label>
           <select
             className="form-select"
             value={selectedCookieId}
@@ -252,7 +252,7 @@ export const CookieSaleModal: React.FC<CookieSaleModalProps> = ({
 
         {/* Quantity Stepper */}
         <div className="form-group" style={{ textAlign: 'center', margin: '1.25rem 0' }}>
-          <label className="form-label">Cantidad de Galletas</label>
+          <label className="form-label">Cantidad de Productos</label>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '1.25rem', marginTop: '0.35rem' }}>
             <button
               type="button"
@@ -274,7 +274,7 @@ export const CookieSaleModal: React.FC<CookieSaleModalProps> = ({
             Precio unitario efectivo: <strong>${effectiveUnitPrice.toFixed(2)} MXN c/u</strong>
             {selectedPromo && !isPromoEligible && (
               <span style={{ display: 'block', color: '#EF4444', fontSize: '0.75rem', marginTop: '0.2rem' }}>
-                (Agrega {selectedPromo.min_quantity - quantity} galleta(s) más para activar {selectedPromo.badge_text})
+                (Agrega {selectedPromo.min_quantity - quantity} producto(s) más para activar {selectedPromo.badge_text})
               </span>
             )}
           </div>
@@ -352,7 +352,7 @@ export const CookieSaleModal: React.FC<CookieSaleModalProps> = ({
           <input
             type="text"
             className="form-input"
-            placeholder="Promoción 3 x $90, entrega especial..."
+            placeholder="Promoción 2x1, entrega especial..."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />

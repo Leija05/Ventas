@@ -207,10 +207,10 @@ export default function DashboardScreen() {
 
   const starCookie = cookies[0] || {
     id: 1,
-    name: 'Galleta Artesanal Oreo & Chispas',
-    sale_price: 35.0,
-    recipe_cost: 9.67,
-    profit_per_unit: 25.33,
+    name: 'Sin productos',
+    sale_price: 0,
+    recipe_cost: 0,
+    profit_per_unit: 0,
     stock_vitrina: 0,
   };
 
@@ -259,7 +259,7 @@ export default function DashboardScreen() {
     await addExpense({
       title: quickExpTitle.trim(),
       amount: val,
-      category: 'Insumos Galletas',
+      category: 'Insumos',
       date: new Date().toISOString().split('T')[0],
       payment_method: 'Efectivo',
     });
@@ -319,7 +319,7 @@ export default function DashboardScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 }}>
               <Ionicons name="nutrition" size={13} color={colors.amberLight} />
               <Text style={{ fontSize: 10.5, fontWeight: '900', color: colors.amberLight, letterSpacing: 0.8, textTransform: 'uppercase' }}>
-                {businessName || 'LUCKY COOKIES'}
+                {businessName || 'MI PUESTO'}
               </Text>
               <View style={{ backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : '#D1FAE5', paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: radii.pill, borderWidth: 1, borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : '#A7F3D0' }}>
                 <Text style={{ fontSize: 9, fontWeight: '800', color: colors.emeraldLight }}>EN VIVO</Text>
@@ -329,7 +329,7 @@ export default function DashboardScreen() {
               {new Date().getHours() < 12 ? 'Buenos días' : new Date().getHours() < 19 ? 'Buenas tardes' : 'Buenas noches'}
             </Text>
             <Text style={{ fontSize: 11, color: colors.textMuted, fontWeight: '600' }}>
-              Control Financiero & Repostería de Alta Gama
+              Control de ventas, gastos y ganancias
             </Text>
           </View>
 
@@ -469,7 +469,7 @@ export default function DashboardScreen() {
             >
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ fontSize: 9.5, fontWeight: '800', color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase' }} numberOfLines={1}>
-                  Ingresos Galletas
+                  Ingresos Productos
                 </Text>
                 <Text
                   style={{ fontSize: isCompact ? 14.5 : 16, fontWeight: '900', color: '#6EE7B7', marginTop: 2 }}
@@ -527,7 +527,7 @@ export default function DashboardScreen() {
             >
               <DoubleBezelCard>
                 <View style={styles.statHeader}>
-                  <Text style={[styles.statMiniTitle, { color: colors.textMuted }]}>Ganancia Galletas</Text>
+                  <Text style={[styles.statMiniTitle, { color: colors.textMuted }]}>Ganancia Productos</Text>
                   <Ionicons name="cafe" size={16} color={colors.amberLight} />
                 </View>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 2 }}>

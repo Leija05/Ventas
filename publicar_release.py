@@ -243,7 +243,7 @@ def main():
         tag,
         dest_apk_money,
         "--repo",
-        "Leija05/AdmMoney",
+        "Leija05/Ventas",
         "--title",
         title,
         "--notes",
@@ -258,14 +258,14 @@ def main():
         print(f"   Tag creado:      {tag}")
         print(f"   Título:          {title}")
         print(f"   Archivo adjunto: Adm_Money.apk ({apk_size_mb:.1f} MB)")
-        print(f"   URL del Release: https://github.com/Leija05/AdmMoney/releases/tag/{tag}")
+        print(f"   URL del Release: https://github.com/Leija05/Ventas/releases/tag/{tag}")
         print()
         print("   ¡Tu aplicación móvil ahora detectará automáticamente esta versión")
         print("   cuando consultes Ajustes -> Actualización de la App!")
         print("=" * 72)
     else:
         print(f"\n[AVISO] GitHub CLI devolvió código de salida {upload_res.returncode}.")
-        print(f"Puedes verificar el estado en https://github.com/Leija05/AdmMoney/releases")
+        print(f"Puedes verificar el estado en https://github.com/Leija05/Ventas/releases")
 
     print()
     input("Presiona ENTER para finalizar...")

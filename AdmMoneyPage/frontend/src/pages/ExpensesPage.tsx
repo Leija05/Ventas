@@ -44,7 +44,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({
 
   const getCategoryBadgeVariant = (cat: string) => {
     switch (cat) {
-      case 'Insumos Galletas':
+      case 'Insumos':
         return 'amber';
       case 'Empaques y Envíos':
         return 'purple';

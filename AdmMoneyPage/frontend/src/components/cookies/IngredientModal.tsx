@@ -21,7 +21,7 @@ export const IngredientModal: React.FC<IngredientModalProps> = ({
   const [packageCost, setPackageCost] = useState<string>(initialData?.package_cost ? String(initialData.package_cost) : '');
   const [packageQuantity, setPackageQuantity] = useState<string>(initialData?.package_quantity ? String(initialData.package_quantity) : '1');
   const [stockQuantity, setStockQuantity] = useState<string>(initialData?.stock_quantity ? String(initialData.stock_quantity) : '5');
-  const [supplier, setSupplier] = useState(initialData?.supplier || 'Costco');
+  const [supplier, setSupplier] = useState(initialData?.supplier || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const cost = parseFloat(packageCost) || 0;
@@ -54,7 +54,7 @@ export const IngredientModal: React.FC<IngredientModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={initialData?.id ? 'Editar Insumo de Galletas' : 'Registrar Compra de Insumo / Materia Prima'}
+      title={initialData?.id ? 'Editar Insumo de Productos' : 'Registrar Compra de Insumo / Materia Prima'}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} type="button">
@@ -77,7 +77,7 @@ export const IngredientModal: React.FC<IngredientModalProps> = ({
           <input
             type="text"
             className="form-input"
-            placeholder="Ej. Harina de Trigo, Chispas Callebaut, Bolsas Kraft"
+            placeholder="Ej. Tortillas, Carne de res, Bolsas para llevar"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
