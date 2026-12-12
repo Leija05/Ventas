@@ -182,7 +182,9 @@ export interface LicenseStatus {
   active: boolean;
   install_code: string;
   customer: string | null;
+  plan?: string | null;
   expires: string | null;
+  days_left?: number | null;
   message: string;
 }
 

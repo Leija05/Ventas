@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { APP_CONFIG } from '../config/appConfig';
 
 export interface Business { name: string; slogan: string; phone: string; logo: string }
-export interface LicenseStatus { active: boolean; install_code: string; customer: string | null; expires: string | null; message: string }
+export interface LicenseStatus { active: boolean; install_code: string; customer: string | null; plan?: string | null; expires: string | null; days_left?: number | null; message: string }
 
 const DEFAULT_BUSINESS: Business = { name: 'Mi Puesto', slogan: 'Comida y antojitos', phone: '', logo: '' };
 

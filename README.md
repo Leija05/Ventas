@@ -37,23 +37,31 @@ python herramientas_vendedor/generar_licencia.py crear-llaves
 
 > Hazlo **antes** de entregar el proyecto: sin llave pública el sistema no se puede activar.
 
-### 2. Por cada venta
+### 2. Por cada venta (ventana)
 
-1. El cliente instala el sistema y abre la app: verá la pantalla **“Activa tu sistema”** con su **código de instalación** (`XXXX-XXXX-XXXX-XXXX`).
-2. Te manda ese código.
-3. Generas su token:
+Ejecuta `python herramientas_vendedor/generar_licencia.py` sin argumentos:
 
-```bash
-# Licencia permanente
-python herramientas_vendedor/generar_licencia.py token --cliente "Burritos Don Pepe" --codigo 1A2B-3C4D-5E6F-7A8B
+1. Escribe el nombre del cliente y pega su **código de instalación** (el que ve en «Activa tu sistema»).
+2. Elige el **plan**: Demo (7 días), Trimestral, Semestral, Anual o Permanente.
+3. Presiona **Generar licencia**. Se copia solo el mensaje para el cliente, con el token incluido.
 
-# Licencia con vencimiento (30 días)
-python herramientas_vendedor/generar_licencia.py token --cliente "Burritos Don Pepe" --codigo 1A2B-3C4D-5E6F-7A8B --dias 30
-```
+Desde la misma ventana puedes ver todos tus clientes con su estado (activa, por vencer, vencida, desactivada),
+buscar, **renovar** (cambia de plan y la licencia anterior deja de valer), **desactivar / reactivar** y **eliminar**.
+También funciona por línea de comandos (`token`, `listar`, `desactivar`, `reactivar`, `eliminar`; usa `--help`).
 
-4. Le entregas el token (`MP1.…`). Lo pega en la pantalla de activación y el sistema queda listo.
+Todo se guarda en `~/.mipuesto_vendedor/` (llave privada, `clientes.json` y `revocados.json`).
 
-Cada token generado se anota en `~/.mipuesto_vendedor/ventas.csv` para tu control.
+### 3. Desactivar y eliminar licencias
+
+Las licencias son tokens que el sistema del cliente verifica solo, así que para desactivarlas a distancia el servidor del
+cliente consulta una lista de licencias desactivadas:
+
+1. Al desactivar o eliminar, la herramienta actualiza `revocados.json` (solo identificadores, sin nombres de clientes).
+2. Publica ese archivo en una dirección web tuya (por ejemplo, un archivo en GitHub o tu hosting).
+3. En el servidor de cada cliente define `LICENSE_REVOCATION_URL` con esa dirección.
+
+El servidor revisa la lista cada 10 minutos; si no puede consultarla, sigue con la última lista conocida. Sin esa URL
+configurada, desactivar solo queda anotado en tu registro. Los planes con vencimiento caducan solos sin necesitar nada de esto.
 
 ### Si el cliente ve «Este servidor aún no está preparado para activarse»
 

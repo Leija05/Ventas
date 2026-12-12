@@ -50,7 +50,7 @@ export const BusinessSettingsModal: React.FC<{ isOpen: boolean; onClose: () => v
           {form.logo && <button type="button" onClick={() => setForm({ ...form, logo: '' })}>Quitar</button>}
         </div>
       </div>
-      {license?.customer && <p style={{ fontSize: '0.8rem', opacity: 0.7 }}>Licencia de: {license.customer}{license.expires ? ` · vence ${license.expires}` : ' · permanente'}</p>}
+      {license?.customer && <p style={{ fontSize: '0.8rem', opacity: 0.7 }}>Licencia de: {license.customer}{license.plan ? ` · plan ${license.plan}` : ''}{license.expires ? ` · vence ${license.expires}` : ' · permanente'}</p>}
       {error && <p style={{ color: '#DC2626', fontSize: '0.85rem' }}>{error}</p>}
     </Modal>
   );
