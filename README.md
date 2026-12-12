@@ -55,6 +55,12 @@ python herramientas_vendedor/generar_licencia.py token --cliente "Burritos Don P
 
 Cada token generado se anota en `~/.mipuesto_vendedor/ventas.csv` para tu control.
 
+### Si el cliente ve «Este servidor aún no está preparado para activarse»
+
+El servidor del cliente no tiene tu llave pública. Abre el generador: la franja superior te dice si la llave del proyecto
+coincide con la tuya. Presiona **Crear / sincronizar llave pública** y **redespliega el backend**, o bien pega tu llave
+(botón **Copiar llave pública**) en la variable de entorno `LICENSE_PUBLIC_KEY` del servidor.
+
 ### Cosas a tener en cuenta
 
 - Los tokens con `--dias` vencen solos; para renovar, genera otro con el mismo código.

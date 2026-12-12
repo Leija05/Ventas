@@ -1,6 +1,7 @@
 """Activación por token firmado (Ed25519), ligado al código de cada instalación."""
 import base64
 import json
+import os
 import secrets
 import time
 from datetime import date
@@ -35,15 +36,20 @@ def _document(refresh: bool = False) -> dict:
     return _cache["doc"]
 
 
+def _public_key_b64() -> str:
+    """La llave pública puede venir de la variable de entorno LICENSE_PUBLIC_KEY (útil en Render) o del archivo."""
+    return (os.getenv("LICENSE_PUBLIC_KEY") or public_key.PUBLIC_KEY_B64 or "").strip()
+
+
 def verify_token(token: str, install_code: str) -> dict:
     """Devuelve los datos de la licencia o lanza ValueError con un mensaje para el usuario."""
-    if not public_key.PUBLIC_KEY_B64:
-        raise ValueError("Este sistema no tiene llave de licencias configurada. Contacta a tu proveedor.")
+    if not _public_key_b64():
+        raise ValueError("Este servidor aún no está preparado para activarse (falta la llave pública de licencias). Avisa a tu proveedor.")
     try:
         prefix, body, signature = "".join(token.split()).split(".")
         if prefix != PREFIX:
             raise ValueError
-        key = Ed25519PublicKey.from_public_bytes(base64.b64decode(public_key.PUBLIC_KEY_B64))
+        key = Ed25519PublicKey.from_public_bytes(base64.b64decode(_public_key_b64()))
         key.verify(_unb64(signature), f"{prefix}.{body}".encode())
         data = json.loads(_unb64(body))
     except (ValueError, InvalidSignature):
