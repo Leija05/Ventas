@@ -23,6 +23,8 @@ Funciona con firmas digitales Ed25519: la **llave privada** se queda contigo y f
 el sistema solo trae la **llave pública**, que únicamente sirve para verificar. Nadie puede fabricar un token
 leyendo el código. Cada token queda ligado al **código de instalación** del cliente, así que no sirve en otra instalación.
 
+**Interfaz gráfica:** ejecuta `python herramientas_vendedor/generar_licencia.py` sin argumentos. Ahí escribes el cliente y su código de instalación, eliges permanente o con vencimiento, y al presionar *Generar licencia* el token se muestra y se copia al portapapeles. También trae el botón para crear las llaves y el historial de ventas. (Requiere tkinter; en Linux: `sudo apt install python3-tk`.)
+
 ### 1. Una sola vez: crear tus llaves
 
 ```bash
