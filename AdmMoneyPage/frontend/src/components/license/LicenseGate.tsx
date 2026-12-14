@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { KeyRound, Copy, Check, ShieldCheck, Zap, WifiOff, RefreshCw, AlertCircle, Loader2, ArrowRight, Store, Receipt, BarChart3, Lock } from 'lucide-react';
+import { ArrowLeft, KeyRound, Copy, Check, ShieldCheck, Zap, WifiOff, RefreshCw, AlertCircle, Loader2, ArrowRight, Store, Receipt, BarChart3, Lock } from 'lucide-react';
 import { useBusiness } from '../../context/BusinessContext';
+import { Landing } from './Landing';
 import './license.css';
 
 const WORDS = ['arrancar.', 'vender más.', 'crecer.', 'cobrar fácil.'];
@@ -21,6 +22,7 @@ export const LicenseGate: React.FC<{ children: React.ReactNode }> = ({ children 
   const [copied, setCopied] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [shake, setShake] = useState(0);
+  const [view, setView] = useState<'landing' | 'activate'>('landing');
   const [wi, setWi] = useState(0);
   const [total, setTotal] = useState(0);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
@@ -41,7 +43,12 @@ export const LicenseGate: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => clearInterval(t);
   }, []);
 
+  useEffect(() => {
+    if (license && !license.active && license.message && license.message !== 'Falta activar el sistema.') setView('activate');
+  }, [license]);
+
   if (license?.active && !celebrate) return <>{children}</>;
+  if (view === 'landing' && !celebrate) return <Landing name={business.name} logo={business.logo} onActivate={() => { setView('activate'); window.scrollTo(0, 0); }} />;
 
   const submit = async () => {
     if (busy || token.trim().length < 10) return;
@@ -64,6 +71,7 @@ export const LicenseGate: React.FC<{ children: React.ReactNode }> = ({ children 
       <div className="lg-grid" /><div className="lg-blob a" /><div className="lg-blob b" /><div className="lg-blob c" />
       {sparks.map((s, i) => <span key={i} className="lg-spark" style={{ left: s.left, top: s.top, animationDelay: s.delay, animationDuration: s.dur }} />)}
 
+      <button className="lg-back" onClick={() => setView('landing')}><ArrowLeft size={16} /> Volver al inicio</button>
       <div className="lg-wrap">
         <div className="lg-hero">
           <motion.div className="lg-brand" {...item(0)}>

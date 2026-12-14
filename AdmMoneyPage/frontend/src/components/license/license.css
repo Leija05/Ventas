@@ -72,3 +72,5 @@
 .lg-tk-r,.lg-tk-t{display:flex;justify-content:space-between;padding:.12rem 0}
 .lg-tk-t{margin-top:.4rem;padding-top:.4rem;border-top:1px dashed var(--lg-line);color:var(--lg-text);font-weight:700;font-size:.95rem}
 @media (max-width:880px){.lg-ticket{display:none}}
+
+.lg-back{position:absolute;top:1.2rem;left:1.2rem;z-index:2;display:inline-flex;align-items:center;gap:.4rem;padding:.5rem .9rem;border-radius:10px;border:1px solid var(--lg-line);background:var(--lg-card);color:var(--lg-text);font-size:.85rem;cursor:pointer;backdrop-filter:blur(8px)}.lg-back:hover{background:rgba(255,255,255,.14)}
