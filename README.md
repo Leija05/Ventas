@@ -79,6 +79,22 @@ coincide con la tuya. Presiona **Crear / sincronizar llave pública** y **redesp
 
 ---
 
+## Venta de licencias (tarjeta y WhatsApp)
+
+El cliente elige su plan en la pantalla de activación y tiene dos caminos:
+
+- **Pagar con tarjeta (Mercado Pago):** se abre el pago seguro; al aprobarse, el pedido pasa a «Pagado».
+- **Pedir por WhatsApp:** se abre un chat contigo con el plan, el pedido y su código de instalación ya escritos.
+
+En ambos casos la pantalla del cliente queda esperando. Tú abres `generar_licencia.py` → **Pedidos de compra**, eliges el pedido y
+presionas **Generar y entregar**: el token se crea con tu llave privada y llega solo a la pantalla del cliente, que se activa sin pegar nada.
+(Por línea de comandos: `servidor URL LLAVE`, `pedidos`, `entregar ID`.) La llave privada nunca sale de tu computadora.
+
+Variables del servidor (ver `admmoney-backend/.env.example`): `SELLER_WHATSAPP`, `MP_ACCESS_TOKEN`, `PUBLIC_API_URL`, `FRONTEND_URL`,
+`LICENSE_ADMIN_KEY` (la misma llave que escribes en «Pedidos de compra») y `LICENSE_PRICES` para cambiar precios (MXN).
+Sin `MP_ACCESS_TOKEN` el botón de tarjeta queda desactivado y solo funciona WhatsApp. En Mercado Pago, el pago se confirma
+consultando directamente su API (no se confía en el aviso recibido) y se verifica el monto.
+
 ## Instalación para un cliente
 
 ### Backend

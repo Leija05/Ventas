@@ -195,6 +195,11 @@ export interface BusinessInfo {
   logo: string;
 }
 
+export interface LicenseOrder {
+  id: string; plan: string; amount: number; method: 'whatsapp' | 'tarjeta';
+  status: 'pendiente' | 'pagado' | 'entregado'; whatsapp_url: string; token?: string; checkout_url?: string;
+}
+
 async function licenseCall<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_HOST}${endpoint}`, {
     headers: { 'Content-Type': 'application/json' },
@@ -214,6 +219,18 @@ export class MobileApiService {
 
   static activateLicense(token: string): Promise<LicenseStatus> {
     return licenseCall<LicenseStatus>('/license/activate', { method: 'POST', body: JSON.stringify({ token }) });
+  }
+
+  static getLicensePlans(): Promise<{ plans: { id: string; name: string; duration: string; price: number; card: boolean }[]; card_enabled: boolean }> {
+    return licenseCall('/license/plans');
+  }
+
+  static createLicenseOrder(plan: string, method: 'whatsapp' | 'tarjeta', name: string, returnUrl?: string): Promise<LicenseOrder> {
+    return licenseCall<LicenseOrder>('/license/orders', { method: 'POST', body: JSON.stringify({ plan, method, name, return_url: returnUrl }) });
+  }
+
+  static getLicenseOrder(id: string, sync = false): Promise<LicenseOrder> {
+    return licenseCall<LicenseOrder>(`/license/orders/${id}${sync ? '?sync=true' : ''}`);
   }
 
   static getBusiness(): Promise<BusinessInfo> {

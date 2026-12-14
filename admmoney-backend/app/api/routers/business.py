@@ -1,9 +1,9 @@
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from ...services import business_service, license_service
+from ...services import business_service, license_service, purchase_service
 
 router = APIRouter(prefix="/api", tags=["Negocio y Licencia"])
 
@@ -41,3 +41,73 @@ def read_business():
 @router.put("/business")
 def update_business(payload: BusinessUpdate):
     return business_service.save_business(payload.model_dump(exclude_none=True))
+
+
+# ---------------------------------------------------------------- compra de licencia
+
+class OrderRequest(BaseModel):
+    plan: str = Field(max_length=20)
+    method: str = Field(max_length=20)
+    name: str = Field(default="", max_length=60)
+    return_url: Optional[str] = Field(default=None, max_length=300)
+
+
+class DeliverRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=2000)
+
+
+def _purchase(call, *args, **kwargs):
+    try:
+        return call(*args, **kwargs)
+    except purchase_service.PurchaseError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+@router.get("/license/plans")
+def license_plans():
+    return purchase_service.public_plans()
+
+
+@router.post("/license/orders")
+def license_create_order(payload: OrderRequest):
+    return _purchase(purchase_service.create_order, payload.plan, payload.method, payload.name, payload.return_url)
+
+
+@router.get("/license/orders/{order_id}")
+def license_get_order(order_id: str, sync: bool = False):
+    return _purchase(purchase_service.get_order, order_id, sync)
+
+
+@router.api_route("/license/mp-webhook", methods=["GET", "POST"])
+async def license_mp_webhook(request: Request):
+    """Aviso de Mercado Pago. No se confía en el contenido: se consulta el pago directamente a Mercado Pago."""
+    payment_id = request.query_params.get("data.id") or request.query_params.get("id") or ""
+    if not payment_id:
+        try:
+            payment_id = str(((await request.json()).get("data") or {}).get("id") or "")
+        except Exception:
+            payment_id = ""
+    try:
+        purchase_service.handle_webhook(payment_id)
+    except purchase_service.PurchaseError:
+        pass
+    return {"ok": True}
+
+
+def _admin(key: Optional[str]):
+    if not purchase_service.admin_enabled():
+        raise HTTPException(status_code=404, detail="No disponible.")
+    if not purchase_service.admin_key_ok(key):
+        raise HTTPException(status_code=401, detail="Llave de administrador incorrecta.")
+
+
+@router.get("/license/admin/orders")
+def license_admin_orders(x_admin_key: Optional[str] = Header(default=None)):
+    _admin(x_admin_key)
+    return {"orders": purchase_service.list_orders()}
+
+
+@router.post("/license/admin/orders/{order_id}/deliver")
+def license_admin_deliver(order_id: str, payload: DeliverRequest, x_admin_key: Optional[str] = Header(default=None)):
+    _admin(x_admin_key)
+    return _purchase(purchase_service.deliver, order_id, payload.token)

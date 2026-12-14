@@ -41,7 +41,7 @@ OPEN_PATHS = {"/health", "/api/health", "/api/license/status", "/api/license/act
 
 @app.middleware("http")
 async def require_license(request: Request, call_next):
-    if request.method != "OPTIONS" and request.url.path not in OPEN_PATHS:
+    if request.method != "OPTIONS" and request.url.path not in OPEN_PATHS and not request.url.path.startswith("/api/license/"):
         status = await run_in_threadpool(license_service.get_status)
         if not status["active"]:
             return JSONResponse(status_code=403, content={"detail": status["message"], "error": "LicenseRequired"})

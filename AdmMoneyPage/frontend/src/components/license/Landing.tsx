@@ -4,9 +4,10 @@ import {
   Store, ArrowRight, Moon, Sun, Flame, CakeSlice, Coffee, Check, Plus, Minus, ShieldCheck, Zap, BarChart3,
   QrCode, Boxes, WalletCards, Smartphone, ChevronDown, Sparkles, Receipt, Users, FileText,
 } from 'lucide-react';
+import { FALLBACK_PLANS, PlanInfo, fetchPlans, priceLabel } from './purchase';
 import './landing.css';
 
-interface Props { name: string; logo?: string; onActivate: () => void }
+interface Props { name: string; logo?: string; onActivate: (plan?: string) => void }
 
 const money = (n: number) => `$${n.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 
@@ -67,8 +68,10 @@ const PLANS = [
   { id: 'perm', name: 'Permanente', len: 'Para siempre', d: 'Paga una vez y úsalo siempre.', feats: ['Todas las funciones', 'Sin renovaciones'], hot: false },
 ];
 
+const PLAN_KEY: Record<string, string> = { demo: 'demo', tri: 'trimestral', sem: 'semestral', anual: 'anual', perm: 'permanente' };
+
 const FAQ = [
-  ['¿Cómo se activa?', 'Al abrir el sistema ves tu código de instalación. Se lo envías a tu proveedor y él te entrega un token que pegas en "Activar licencia". Toma menos de un minuto.'],
+  ['¿Cómo compro mi licencia?', 'Elige tu plan y paga con tarjeta (Mercado Pago) o pídela por WhatsApp. Tu proveedor genera la licencia y llega sola a esta pantalla: el sistema se activa sin que pegues nada. Si prefieres, también puedes pegar un token manualmente.'],
   ['¿Funciona para cualquier tipo de negocio?', 'Sí. Puestos de comida, repostería, cafeterías y más. Configuras tu nombre, logo, productos e insumos, y el sistema se adapta.'],
   ['¿La licencia sirve en otro equipo?', 'No. Cada licencia queda ligada a tu código de instalación, por eso no se puede copiar a otro sistema.'],
   ['¿Qué pasa cuando vence?', 'El sistema te avisa y se bloquea hasta que renueves con un nuevo token. Tus datos no se borran.'],
@@ -87,6 +90,8 @@ export const Landing: React.FC<Props> = ({ name, logo, onActivate }) => {
   const [ticket, setTicket] = useState(85);
   const [costo, setCosto] = useState(35);
   const [scrolled, setScrolled] = useState(false);
+  const [prices, setPrices] = useState<PlanInfo[]>(FALLBACK_PLANS);
+  useEffect(() => { fetchPlans().then((r) => setPrices(r.plans)).catch(() => undefined); }, []);
 
   useEffect(() => { try { localStorage.setItem('lp-theme', dark ? 'dark' : 'light'); } catch { /* sin storage */ } }, [dark]);
   useEffect(() => { const f = () => setScrolled(window.scrollY > 12); f(); window.addEventListener('scroll', f, { passive: true }); return () => window.removeEventListener('scroll', f); }, []);
@@ -116,7 +121,7 @@ export const Landing: React.FC<Props> = ({ name, logo, onActivate }) => {
           </nav>
           <div className="lp-nav-r">
             <button className="lp-round" onClick={() => setDark(!dark)} aria-label="Cambiar tema">{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
-            <button className="lp-cta" onClick={onActivate}>Activar licencia <ArrowRight size={16} /></button>
+            <button className="lp-cta" onClick={() => onActivate()}>Activar licencia <ArrowRight size={16} /></button>
           </div>
         </div>
       </header>
@@ -131,7 +136,7 @@ export const Landing: React.FC<Props> = ({ name, logo, onActivate }) => {
             <Reveal delay={0.16}><p className="lp-lead">Cobro, inventario, pedidos por QR y utilidad real en un solo sistema. Pensado para puestos, cafeterías y reposterías, con tu nombre y tu logo.</p></Reveal>
             <Reveal delay={0.24}>
               <div className="lp-actions">
-                <button className="lp-cta big" onClick={onActivate}>Activar licencia <ArrowRight size={18} /></button>
+                <button className="lp-cta big" onClick={() => onActivate()}>Activar licencia <ArrowRight size={18} /></button>
                 <button className="lp-ghost" onClick={() => go('planes')}>Ver planes</button>
               </div>
               <ul className="lp-trust"><li><Check size={14} /> Sin instalar nada raro</li><li><Check size={14} /> Tus datos son tuyos</li><li><Check size={14} /> Soporte de tu proveedor</li></ul>
@@ -235,15 +240,15 @@ export const Landing: React.FC<Props> = ({ name, logo, onActivate }) => {
       {/* PLANES */}
       <section id="planes" className="lp-sec alt">
         <div className="lp-wrap">
-          <Reveal><h2>Elige la licencia que va contigo</h2><p className="lp-sub">Todas incluyen todas las funciones. Solo cambia la duración. Consulta el precio con tu proveedor.</p></Reveal>
+          <Reveal><h2>Elige la licencia que va contigo</h2><p className="lp-sub">Todas incluyen todas las funciones; solo cambia la duración. Paga con tarjeta o pide la tuya por WhatsApp y recibe tu licencia en la misma pantalla.</p></Reveal>
           <div className="lp-plans">
             {PLANS.map((p, i) => (
               <Reveal key={p.id} delay={i * 0.07}>
                 <motion.div className={`lp-plan ${p.hot ? 'hot' : ''}`} whileHover={reduce ? undefined : { y: -8 }}>
                   {p.hot && <span className="lp-pop">Más elegido</span>}
-                  <h4>{p.name}</h4><div className="lp-len">{p.len}</div><p>{p.d}</p>
+                  <h4>{p.name}</h4><div className="lp-price">{priceLabel(prices.find((x) => x.id === PLAN_KEY[p.id]) ?? FALLBACK_PLANS[0])}</div><div className="lp-len">{p.len}</div><p>{p.d}</p>
                   <ul>{p.feats.map((f) => <li key={f}><Check size={14} />{f}</li>)}</ul>
-                  <button className={p.hot ? 'lp-cta' : 'lp-ghost'} onClick={onActivate}>Activar</button>
+                  <button className={p.hot ? 'lp-cta' : 'lp-ghost'} onClick={() => onActivate(PLAN_KEY[p.id])}>{p.id === 'demo' ? 'Pedir demo' : 'Comprar'}</button>
                 </motion.div>
               </Reveal>
             ))}
@@ -276,7 +281,7 @@ export const Landing: React.FC<Props> = ({ name, logo, onActivate }) => {
               <div className="lp-aurora small"><i /><i /></div>
               <h2>Listo para vender con orden</h2>
               <p>Activa tu licencia y empieza hoy con tu propio menú.</p>
-              <button className="lp-cta big light" onClick={onActivate}>Activar licencia <ArrowRight size={18} /></button>
+              <button className="lp-cta big light" onClick={() => onActivate()}>Activar licencia <ArrowRight size={18} /></button>
             </div>
           </Reveal>
         </div>

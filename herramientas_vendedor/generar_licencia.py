@@ -29,6 +29,8 @@ import os
 import re
 import secrets
 import sys
+import urllib.error
+import urllib.request
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -356,6 +358,51 @@ def save_config(cfg: dict) -> None:
     CONFIG_FILE.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
 
 
+# ================================================================== pedidos de compra
+
+def _server() -> tuple[str, str]:
+    cfg = load_config()
+    url = (cfg.get("server_url") or "").strip().rstrip("/")
+    key = (cfg.get("admin_key") or "").strip()
+    if not url or not key:
+        raise LicenseError("Configura primero la dirección del servidor y tu llave de administrador "
+                           "(botón «Pedidos» → Conexión, o el comando «servidor»).")
+    return url, key
+
+
+def _api(method: str, path: str, payload: dict | None = None) -> dict:
+    url, key = _server()
+    req = urllib.request.Request(url + path, method=method, headers={"X-Admin-Key": key, "Content-Type": "application/json"},
+                                 data=json.dumps(payload).encode() if payload is not None else None)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:  # Render gratis puede tardar en despertar
+            return json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:
+        try:
+            detail = json.loads(e.read().decode()).get("detail")
+        except Exception:
+            detail = None
+        raise LicenseError(detail or f"El servidor respondió con error {e.code}.")
+    except (urllib.error.URLError, TimeoutError, ValueError):
+        raise LicenseError("No se pudo conectar con el servidor. Revisa la dirección y tu conexión.")
+
+
+def fetch_orders() -> list[dict]:
+    return _api("GET", "/api/license/admin/orders")["orders"]
+
+
+def deliver_order(order: dict, cliente: str | None = None) -> dict:
+    """Genera la licencia del pedido y la deja en el servidor para que el cliente se active solo."""
+    nombre = (cliente or order.get("name") or "").strip() or "Cliente"
+    existing = find_record(load_registry(), order["install_code"])
+    rec = issue(nombre, order["install_code"], order["plan"], renovar=bool(existing))
+    _api("POST", f"/api/license/admin/orders/{order['id']}/deliver", {"token": rec["token"]})
+    return rec
+
+
+ORDER_STATUS = {"pendiente": "Por cobrar / confirmar", "pagado": "Pagado: entregar", "entregado": "Entregado"}
+
+
 # ================================================================== ventana
 
 def run_gui() -> None:
@@ -487,7 +534,7 @@ def _build_app(tk, tkfont, messagebox, ttk):
             foot.pack(side="bottom", fill="x", padx=20, pady=(0, 14))
             self.key_bar = tk.Label(foot, anchor="w", justify="left", padx=12, pady=7, font=self.f["small"])
             self.key_bar.pack(side="left", fill="x", expand=True)
-            for text, cmd in (("Desactivación…", self.show_help), ("Copiar llave pública", self.copy_public),
+            for text, cmd in (("Pedidos de compra", self.show_orders), ("Desactivación…", self.show_help), ("Copiar llave pública", self.copy_public),
                               ("Llaves", self.sync_keys)):
                 ttk.Button(foot, text=text, style="Ghost.TButton", command=cmd).pack(side="right", padx=(6, 0))
 
@@ -931,6 +978,90 @@ def _build_app(tk, tkfont, messagebox, ttk):
             self.root.clipboard_append(key)
             messagebox.showinfo("Llave pública", "Copiada. Puedes pegarla en la variable LICENSE_PUBLIC_KEY del servidor.")
 
+        def show_orders(self):
+            dlg = tk.Toplevel(self.root)
+            dlg.title("Pedidos de compra")
+            dlg.configure(bg=CARD, padx=20, pady=16)
+            dlg.transient(self.root)
+            dlg.geometry("900x560")
+            tk.Label(dlg, text="Pedidos de compra", font=self.f["section"], bg=CARD).pack(anchor="w")
+            tk.Label(dlg, text=("Los clientes piden su licencia desde su pantalla (WhatsApp o tarjeta). Elige un pedido y presiona "
+                                "«Generar y entregar»: el token se crea con tu llave y llega solo a la pantalla del cliente."),
+                     wraplength=840, justify="left", bg=CARD, fg=MUTED, font=self.f["small"]).pack(anchor="w", pady=(2, 8))
+            cfg = load_config()
+            conn = tk.Frame(dlg, bg=CARD)
+            conn.pack(fill="x", pady=(0, 8))
+            url_v = tk.StringVar(value=cfg.get("server_url", ""))
+            key_v = tk.StringVar(value=cfg.get("admin_key", ""))
+            tk.Label(conn, text="Servidor", bg=CARD, fg=MUTED, font=self.f["small"]).grid(row=0, column=0, sticky="w")
+            ttk.Entry(conn, textvariable=url_v, width=46).grid(row=1, column=0, padx=(0, 8))
+            tk.Label(conn, text="Llave de administrador", bg=CARD, fg=MUTED, font=self.f["small"]).grid(row=0, column=1, sticky="w")
+            ttk.Entry(conn, textvariable=key_v, width=30, show="•").grid(row=1, column=1, padx=(0, 8))
+            cols = ("estado", "plan", "monto", "nombre", "codigo", "fecha")
+            tree = ttk.Treeview(dlg, columns=cols, show="headings", height=12)
+            for c, t, w in (("estado", "Estado", 170), ("plan", "Plan / método", 150), ("monto", "Monto", 70),
+                            ("nombre", "Nombre", 150), ("codigo", "Código de instalación", 170), ("fecha", "Fecha", 120)):
+                tree.heading(c, text=t)
+                tree.column(c, width=w, anchor="w")
+            tree.pack(fill="both", expand=True)
+            orders: dict[str, dict] = {}
+            status_v = tk.StringVar(value="")
+            tk.Label(dlg, textvariable=status_v, bg=CARD, fg=MUTED, font=self.f["small"], anchor="w").pack(fill="x", pady=(6, 0))
+
+            def save_conn():
+                c = load_config()
+                c["server_url"] = url_v.get().strip().rstrip("/")
+                c["admin_key"] = key_v.get().strip()
+                save_config(c)
+
+            def load():
+                save_conn()
+                try:
+                    data = fetch_orders()
+                except LicenseError as e:
+                    status_v.set(str(e))
+                    return
+                orders.clear()
+                tree.delete(*tree.get_children())
+                for o in data:
+                    orders[o["id"]] = o
+                    tree.insert("", "end", iid=o["id"], values=(
+                        ORDER_STATUS.get(o["status"], o["status"]), f"{o['plan']} · {o['method']}",
+                        f"${o['amount']:g}", o.get("name") or "—", o["install_code"], (o.get("created") or "")[:16].replace("T", " ")))
+                pend = sum(1 for o in data if o["status"] != "entregado")
+                status_v.set(f"{len(data)} pedidos · {pend} por entregar")
+
+            def deliver():
+                sel = tree.selection()
+                if not sel:
+                    messagebox.showinfo("Pedidos", "Elige un pedido de la lista.", parent=dlg)
+                    return
+                o = orders[sel[0]]
+                if o["status"] == "entregado":
+                    messagebox.showinfo("Pedidos", "Ese pedido ya fue entregado.", parent=dlg)
+                    return
+                if o["method"] == "tarjeta" and o["status"] != "pagado":
+                    messagebox.showwarning("Pedidos", "Ese pedido es con tarjeta y todavía no tiene pago confirmado.", parent=dlg)
+                    return
+                if o["method"] == "whatsapp" and not messagebox.askyesno(
+                        "Confirmar", f"¿Ya cobraste el plan {o['plan']} (${o['amount']:g}) a este cliente?", parent=dlg):
+                    return
+                try:
+                    rec = deliver_order(o)
+                except LicenseError as e:
+                    messagebox.showerror("Pedidos", str(e), parent=dlg)
+                    return
+                self.refresh(select=rec["codigo"])
+                load()
+                status_v.set(f"Entregado a {rec['cliente']}. Su pantalla se activará sola.")
+
+            btns = tk.Frame(dlg, bg=CARD)
+            btns.pack(fill="x", pady=(10, 0))
+            ttk.Button(btns, text="Actualizar", style="Ghost.TButton", command=load).pack(side="left")
+            ttk.Button(btns, text="Generar y entregar", style="Primary.TButton", command=deliver).pack(side="right")
+            if cfg.get("server_url") and cfg.get("admin_key"):
+                dlg.after(200, load)
+
         def show_help(self):
             dlg = tk.Toplevel(self.root)
             dlg.title("Cómo funciona desactivar")
@@ -1012,6 +1143,13 @@ def main() -> None:
     group.add_argument("--plan", choices=list(PLANS), default="anual")
     group.add_argument("--dias", type=int, help="duración personalizada en días")
     t.add_argument("--renovar", action="store_true", help="reemplaza la licencia existente de ese código")
+    sv = sub.add_parser("servidor", help="guarda la dirección de tu servidor y tu llave de administrador")
+    sv.add_argument("url")
+    sv.add_argument("llave")
+    sub.add_parser("pedidos", help="lista los pedidos de compra del servidor")
+    en = sub.add_parser("entregar", help="genera y entrega la licencia de un pedido")
+    en.add_argument("pedido")
+    en.add_argument("--cliente")
     for name in ("desactivar", "reactivar", "eliminar"):
         sub.add_parser(name).add_argument("codigo")
     args = parser.parse_args()
@@ -1029,6 +1167,21 @@ def main() -> None:
             rec = issue(args.cliente, args.codigo, args.plan, args.dias, args.renovar)
             print(f"\nLicencia para {rec['cliente']} (plan {rec['plan']}, "
                   f"{'vence ' + pretty_date(rec['vence']) if rec['vence'] else 'no vence'}):\n\n{rec['token']}\n")
+        elif args.cmd == "servidor":
+            cfg = load_config()
+            cfg.update(server_url=args.url.rstrip("/"), admin_key=args.llave)
+            save_config(cfg)
+            print("Guardado.")
+        elif args.cmd == "pedidos":
+            for o in fetch_orders():
+                print(f"{o['id']}  {ORDER_STATUS.get(o['status'], o['status']):<24} {o['plan']:<11} ${o['amount']:<6g} "
+                      f"{o['method']:<9} {o['install_code']}  {o.get('name') or ''}")
+        elif args.cmd == "entregar":
+            order = next((o for o in fetch_orders() if o["id"] == args.pedido), None)
+            if not order:
+                raise LicenseError("No existe ese pedido.")
+            rec = deliver_order(order, args.cliente)
+            print(f"Entregada a {rec['cliente']} (plan {rec['plan']}). Su pantalla se activará sola.")
         elif args.cmd == "desactivar":
             rec = deactivate(args.codigo)
             print(f"{rec['cliente']} desactivada. Publica {REVOKED_FILE} para que el servidor lo aplique.")

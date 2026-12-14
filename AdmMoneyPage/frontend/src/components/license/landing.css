@@ -109,3 +109,4 @@
 .lp-range input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--a),var(--b));border:3px solid var(--card);box-shadow:0 3px 10px rgba(225,29,72,.45);cursor:pointer;transition:transform .15s}
 .lp-range input::-webkit-slider-thumb:hover{transform:scale(1.2)}
 .lp-range input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--a);border:3px solid var(--card);cursor:pointer}
+.lp-price{font-size:.85rem;font-weight:800;color:var(--tx);margin-top:.5rem}.lp-price+.lp-len{margin-top:.1rem;font-size:1.2rem}

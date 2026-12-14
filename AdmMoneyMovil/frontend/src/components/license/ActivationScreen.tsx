@@ -1,8 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Share, ScrollView, StyleSheet, Animated, Easing, Image } from 'react-native';
+import { Linking, View, Text, TextInput, TouchableOpacity, ActivityIndicator, Share, ScrollView, StyleSheet, Animated, Easing, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../stores/app.store';
+import { MobileApiService, LicenseOrder } from '../../services/api';
+
+const PLANS = [
+  { id: 'demo', name: 'Demo', duration: '7 días', price: 0 },
+  { id: 'trimestral', name: 'Trimestral', duration: '3 meses', price: 450 },
+  { id: 'semestral', name: 'Semestral', duration: '6 meses', price: 800 },
+  { id: 'anual', name: 'Anual', duration: '12 meses', price: 1400 },
+  { id: 'permanente', name: 'Permanente', duration: 'Para siempre', price: 3500 },
+];
 
 const BG = '#0b0a10';
 const A = '#fb923c';
@@ -16,6 +25,12 @@ export const ActivationScreen: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [done, setDone] = useState(false);
+  const [tab, setTab] = useState<'buy' | 'token'>('buy');
+  const [plans, setPlans] = useState(PLANS.map((p) => ({ ...p, card: false })));
+  const [plan, setPlan] = useState('anual');
+  const [buyer, setBuyer] = useState('');
+  const [order, setOrder] = useState<LicenseOrder | null>(null);
+  const [buying, setBuying] = useState('');
 
   const enter = useRef(new Animated.Value(0)).current;
   const float = useRef(new Animated.Value(0)).current;
@@ -34,6 +49,35 @@ export const ActivationScreen: React.FC = () => {
       Animated.timing(blob, { toValue: 0, duration: 9000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
     ])).start();
   }, []);
+
+  useEffect(() => { MobileApiService.getLicensePlans().then((r) => setPlans(r.plans)).catch(() => undefined); }, []);
+
+  // Con un pedido abierto, consulta cada 5 s y se activa sola al recibir el token.
+  useEffect(() => {
+    if (!order || order.status === 'entregado') return;
+    const t = setInterval(async () => {
+      try {
+        const o = await MobileApiService.getLicenseOrder(order.id, true);
+        setOrder(o);
+        if (o.status === 'entregado' && o.token) {
+          await activateLicense(o.token);
+          setDone(true);
+          Animated.spring(pop, { toValue: 1, friction: 5, useNativeDriver: true }).start();
+        }
+      } catch { /* reintenta en el siguiente ciclo */ }
+    }, 5000);
+    return () => clearInterval(t);
+  }, [order?.id, order?.status]);
+
+  const buy = async (method: 'whatsapp' | 'tarjeta') => {
+    setBuying(method); setError('');
+    try {
+      const o = await MobileApiService.createLicenseOrder(plan, method, buyer);
+      setOrder(o);
+      const url = method === 'tarjeta' ? o.checkout_url : o.whatsapp_url;
+      if (url) await Linking.openURL(url);
+    } catch (e: any) { setError(e?.message || 'No se pudo crear el pedido.'); } finally { setBuying(''); }
+  };
 
   const submit = async () => {
     setBusy(true); setError('');
@@ -101,6 +145,47 @@ export const ActivationScreen: React.FC = () => {
                 </>
               ) : (
                 <>
+                  <View style={styles.tabs}>
+                    {([['buy', 'Comprar licencia'], ['token', 'Ya tengo mi token']] as const).map(([k, l]) => (
+                      <TouchableOpacity key={k} onPress={() => setTab(k)} style={[styles.tab, tab === k && styles.tabOn]}>
+                        <Text style={[styles.tabText, tab === k && { color: '#fff' }]}>{l}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  {tab === 'buy' ? (order ? (
+                    <View style={{ gap: 8 }}>
+                      <View style={styles.wait}><ActivityIndicator color={A} /><Text style={styles.text}>Esperando tu licencia… esta pantalla se activará sola.</Text></View>
+                      <Text style={styles.text}>{order.status === 'pendiente' ? '• Pedido enviado' : '✓ Pago confirmado'}{order.status === 'entregado' ? '\n✓ Licencia entregada' : ''}</Text>
+                      <TouchableOpacity onPress={() => Linking.openURL(order.whatsapp_url)}><Text style={styles.link}>Abrir WhatsApp otra vez</Text></TouchableOpacity>
+                      <TouchableOpacity onPress={() => setOrder(null)}><Text style={styles.link}>Cambiar de plan</Text></TouchableOpacity>
+                    </View>
+                  ) : (
+                    <View style={{ gap: 10 }}>
+                      <View style={styles.plans}>
+                        {plans.map((p) => (
+                          <TouchableOpacity key={p.id} onPress={() => setPlan(p.id)} style={[styles.planBox, plan === p.id && styles.planOn]}>
+                            <Text style={styles.planName}>{p.name}</Text>
+                            <Text style={styles.planSub}>{p.duration}</Text>
+                            <Text style={styles.planPrice}>{p.price > 0 ? `$${p.price} MXN` : 'Gratis'}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                      <TextInput value={buyer} onChangeText={setBuyer} placeholder="Tu nombre o negocio (opcional)" placeholderTextColor="rgba(255,255,255,0.35)" maxLength={60} style={[styles.input, { minHeight: 0 }]} />
+                      {!!error && <View style={styles.err}><Ionicons name="alert-circle" size={16} color="#fecdd3" /><Text style={styles.errText}>{error}</Text></View>}
+                      {plans.find((p) => p.id === plan)?.card && (
+                        <TouchableOpacity disabled={!!buying} onPress={() => buy('tarjeta')} activeOpacity={0.85}>
+                          <LinearGradient colors={[A, B]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.button}>
+                            {buying === 'tarjeta' ? <ActivityIndicator color="#fff" /> : <><Ionicons name="card" size={18} color="#fff" /><Text style={styles.buttonText}>Pagar con tarjeta</Text></>}
+                          </LinearGradient>
+                        </TouchableOpacity>
+                      )}
+                      <TouchableOpacity disabled={!!buying} onPress={() => buy('whatsapp')} activeOpacity={0.85}>
+                        <LinearGradient colors={['#22c55e', '#16a34a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.button}>
+                          {buying === 'whatsapp' ? <ActivityIndicator color="#fff" /> : <><Ionicons name="logo-whatsapp" size={18} color="#fff" /><Text style={styles.buttonText}>Pedir por WhatsApp</Text></>}
+                        </LinearGradient>
+                      </TouchableOpacity>
+                    </View>
+                  )) : (<>
                   <Text style={styles.step}>① Envía este código a tu proveedor</Text>
                   <TouchableOpacity onPress={share} style={styles.codeBox} activeOpacity={0.8}>
                     <Text selectable style={styles.code}>{license.install_code}</Text>
@@ -119,6 +204,7 @@ export const ActivationScreen: React.FC = () => {
                     </LinearGradient>
                   </TouchableOpacity>
                   <Text style={styles.foot}>🔒 Licencia firmada digitalmente · solo funciona en este equipo</Text>
+                  </>)}
                 </>
               )}
             </>
@@ -152,5 +238,17 @@ const styles = StyleSheet.create({
   errText: { color: '#fecdd3', fontSize: 13, flex: 1, lineHeight: 18 },
   button: { flexDirection: 'row', gap: 8, paddingVertical: 15, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   buttonText: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  tabs: { flexDirection: 'row', padding: 4, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', marginTop: 4 },
+  tab: { flex: 1, paddingVertical: 9, borderRadius: 10, alignItems: 'center' },
+  tabOn: { backgroundColor: '#f97316' },
+  tabText: { color: 'rgba(245,243,255,0.7)', fontWeight: '700', fontSize: 13 },
+  plans: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  planBox: { width: '48%', flexGrow: 1, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', backgroundColor: 'rgba(0,0,0,0.25)' },
+  planOn: { borderColor: A, backgroundColor: 'rgba(251,146,60,0.14)' },
+  planName: { color: '#f5f3ff', fontWeight: '800' },
+  planSub: { color: 'rgba(245,243,255,0.6)', fontSize: 12 },
+  planPrice: { color: '#fdba74', fontWeight: '800', marginTop: 4 },
+  wait: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, backgroundColor: 'rgba(251,146,60,0.1)', borderWidth: 1, borderColor: 'rgba(251,146,60,0.35)' },
+  link: { color: '#fdba74', fontWeight: '700', textAlign: 'center', paddingVertical: 4 },
   foot: { color: 'rgba(245,243,255,0.5)', fontSize: 11, textAlign: 'center', marginTop: 4 },
 });
