@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>MiPuesto · Panel del vendedor</title>
+<style>
+:root{--bg:#0c0a09;--card:#1a1615;--line:#2b2523;--tx:#f5f5f4;--mu:#a8a29e;--a:#f97316;--b:#e11d48;--ok:#4ade80;--bad:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+header{display:flex;gap:1rem;align-items:center;justify-content:space-between;padding:1rem clamp(1rem,4vw,2rem);border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(12,10,9,.9);backdrop-filter:blur(10px);z-index:5}
+h1{font-size:1.1rem;margin:0;background:linear-gradient(100deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+main{max-width:1200px;margin:0 auto;padding:clamp(1rem,3vw,2rem)}
+button,input{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--tx);padding:.5rem .9rem;border-radius:10px}
+button:hover{border-color:var(--a)}button.p{background:linear-gradient(100deg,var(--a),var(--b));border:0;font-weight:700}
+input{background:#0c0a09;border:1px solid var(--line);color:var(--tx);padding:.6rem .8rem;border-radius:10px;min-width:260px}
+.login{max-width:420px;margin:12vh auto;padding:1.6rem;background:var(--card);border:1px solid var(--line);border-radius:18px;display:grid;gap:.8rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem;margin-bottom:1.2rem}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.9rem}.stat b{display:block;font-size:1.5rem}.stat span{color:var(--mu);font-size:.8rem}
+.tools{display:flex;gap:.6rem;margin-bottom:.8rem;flex-wrap:wrap}.tools input{flex:1}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{padding:.7rem .8rem;text-align:left;border-bottom:1px solid var(--line);font-size:.88rem}th{color:var(--mu);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
+tr.row{cursor:pointer}tr.row:hover{background:#221d1b}code{font-family:ui-monospace,monospace;color:#fdba74}
+.tag{display:inline-block;padding:.12rem .55rem;border-radius:99px;font-size:.74rem;font-weight:700}.ok{background:rgba(74,222,128,.15);color:var(--ok)}.bad{background:rgba(251,113,133,.15);color:var(--bad)}.warn{background:rgba(251,191,36,.15);color:#fbbf24}
+.drawer{position:fixed;inset:0 0 0 auto;width:min(560px,100%);background:#141110;border-left:1px solid var(--line);padding:1.4rem;overflow:auto;transform:translateX(100%);transition:transform .3s;z-index:10}.drawer.on{transform:none}
+.drawer h2{margin:.2rem 0}.sec{margin:1.2rem 0 .4rem;color:var(--mu);font-size:.75rem;text-transform:uppercase;letter-spacing:.08em}
+.err{color:var(--bad)}.muted{color:var(--mu)}.scroll{overflow:auto}
+</style></head><body>
+<div id="app"></div>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+Number(n||0).toLocaleString('es-MX',{maximumFractionDigits:2});
+let KEY=sessionStorage.getItem('adm')||'',clients=[];
+async function api(path,opt={}){const r=await fetch('/api/license/admin'+path,{...opt,headers:{'X-Admin-Key':KEY,'Content-Type':'application/json'}});
+ const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.detail||'Error '+r.status);return b}
+function login(msg){$('#app').innerHTML=`<div class="login"><h1>Panel del vendedor</h1><input id="k" type="password" placeholder="Llave de administrador"><button class="p" id="go">Entrar</button><div class="err">${esc(msg||'')}</div></div>`;
+ $('#go').onclick=async()=>{KEY=$('#k').value.trim();try{await api('/clients');sessionStorage.setItem('adm',KEY);load()}catch(e){login(e.message)}};$('#k').onkeydown=e=>e.key==='Enter'&&$('#go').click()}
+async function load(){try{clients=(await api('/clients')).clients}catch(e){return login(e.message)}render()}
+function render(q=''){const act=clients.filter(c=>c.license.active).length,pend=clients.reduce((s,c)=>s+c.pending_orders,0),rev=clients.reduce((s,c)=>s+c.revenue,0);
+ const rows=clients.filter(c=>(c.business+c.code+(c.license.customer||'')).toLowerCase().includes(q.toLowerCase()));
+ $('#app').innerHTML=`<header><h1>MiPuesto · Panel del vendedor</h1><div><button id="rf">Actualizar</button> <button id="out">Salir</button></div></header><main>
+ <div class="stats"><div class="stat"><b>${clients.length}</b><span>Dispositivos</span></div><div class="stat"><b>${act}</b><span>Licencias activas</span></div><div class="stat"><b>${pend}</b><span>Pedidos por entregar</span></div><div class="stat"><b>${money(rev)}</b><span>Ventas de tus clientes</span></div></div>
+ <div class="tools"><input id="q" placeholder="Buscar por negocio, cliente o código" value="${esc(q)}"></div>
+ <div class="scroll"><table><tr><th>Negocio</th><th>Código</th><th>Licencia</th><th>Vence</th><th>Ventas</th><th>Ingresos</th><th>Última venta</th><th></th></tr>
+ ${rows.map(c=>`<tr class="row" data-c="${esc(c.code)}"><td><b>${esc(c.business)}</b><div class="muted">${esc(c.license.customer||'')}</div></td><td><code>${esc(c.code)}</code></td>
+ <td><span class="tag ${c.license.active?'ok':c.license.message.includes('Desactivada')?'bad':'warn'}">${esc(c.license.active?(c.license.plan||'Activa'):c.license.message)}</span></td>
+ <td>${esc(c.license.expires||'—')}</td><td>${c.sales}</td><td>${money(c.revenue)}</td><td>${esc(c.last_sale||'—')}</td><td>${c.pending_orders?'<span class="tag warn">'+c.pending_orders+' pedido(s)</span>':''}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">Aún no hay clientes.</td></tr>'}</table></div></main><div class="drawer" id="dr"></div>`;
+ $('#rf').onclick=load;$('#out').onclick=()=>{sessionStorage.removeItem('adm');KEY='';login()};
+ const qi=$('#q');qi.oninput=()=>{render(qi.value);$('#q').focus();$('#q').setSelectionRange(99,99)};
+ document.querySelectorAll('tr.row').forEach(tr=>tr.onclick=()=>detail(tr.dataset.c))}
+async function detail(code){const d=await api('/clients/'+encodeURIComponent(code)),dr=$('#dr'),s=d.summary;
+ dr.innerHTML=`<button id="x">Cerrar</button><h2>${esc(d.business)}</h2><div class="muted">${esc(d.slogan)} ${esc(d.phone)}</div><div><code>${esc(d.code)}</code></div>
+ <p><span class="tag ${d.license.active?'ok':'bad'}">${esc(d.license.active?'Activa · '+(d.license.plan||''):d.license.message)}</span> <span class="muted">${esc(d.license.customer||'')} ${d.license.expires?'· vence '+esc(d.license.expires):''}</span></p>
+ <button class="p" id="sus">${d.license.message.includes('Desactivada')?'Reactivar licencia':'Desactivar licencia'}</button>
+ <div class="sec">Resumen</div><div class="stats"><div class="stat"><b>${s.sales}</b><span>Ventas</span></div><div class="stat"><b>${money(s.revenue)}</b><span>Ingresos</span></div><div class="stat"><b>${money(s.profit)}</b><span>Ganancia</span></div><div class="stat"><b>${money(s.expenses)}</b><span>Gastos</span></div><div class="stat"><b>${s.products}</b><span>Productos</span></div><div class="stat"><b>${s.orders}</b><span>Pedidos</span></div></div>
+ <div class="sec">Últimas ventas</div><table>${d.recent_sales.map(x=>`<tr><td>${esc(x.sale_date)}</td><td>${esc(x.quantity)} × ${esc(x.cookie_name)}</td><td>${money(x.total_revenue)}</td></tr>`).join('')||'<tr><td class="muted">Sin ventas</td></tr>'}</table>
+ <div class="sec">Productos</div><table>${d.products.map(x=>`<tr><td>${esc(x.name)}</td><td>${money(x.price)}</td><td>${esc(x.stock??'')}</td></tr>`).join('')||'<tr><td class="muted">Sin productos</td></tr>'}</table>
+ <div class="sec">Compras de licencia</div><table>${d.purchases.map(x=>`<tr><td>${esc(x.created.slice(0,10))}</td><td>${esc(x.plan)} · ${esc(x.method)}</td><td>${money(x.amount)}</td><td>${esc(x.status)}</td></tr>`).join('')||'<tr><td class="muted">Sin compras</td></tr>'}</table>`;
+ dr.classList.add('on');$('#x').onclick=()=>dr.classList.remove('on');
+ $('#sus').onclick=async()=>{const off=!d.license.message.includes('Desactivada');if(!confirm(off?'¿Desactivar esta licencia? El cliente quedará bloqueado.':'¿Reactivar esta licencia?'))return;await api('/clients/'+encodeURIComponent(code)+'/suspend',{method:'POST',body:JSON.stringify({suspended:off})});await load();detail(code)}}
+KEY?load():login();
+</script></body></html>

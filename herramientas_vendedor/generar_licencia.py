@@ -308,12 +308,22 @@ def _require_manageable(rec: dict | None) -> dict:
     return rec
 
 
+def _remote_suspend(codigo: str, suspended: bool) -> bool:
+    """Si tu servidor está configurado, bloquea/desbloquea al instante al cliente allá. Nunca falla la operación local."""
+    try:
+        _api("POST", f"/api/license/admin/clients/{codigo}/suspend", {"suspended": suspended})
+        return True
+    except LicenseError:
+        return False
+
+
 def deactivate(codigo: str) -> dict:
     reg = load_registry()
     rec = _require_manageable(find_record(reg, codigo))
     rec["estado"] = "desactivada"
     _revoke(reg, rec, "desactivada")
     save_registry(reg)
+    rec["bloqueo_remoto"] = _remote_suspend(rec["codigo"], True)
     return rec
 
 
@@ -323,6 +333,7 @@ def reactivate(codigo: str) -> dict:
     rec["estado"] = "activa"
     reg["revocadas"] = [r for r in reg["revocadas"] if r.get("id") != rec["id"]]
     save_registry(reg)
+    rec["bloqueo_remoto"] = _remote_suspend(rec["codigo"], False)
     return rec
 
 

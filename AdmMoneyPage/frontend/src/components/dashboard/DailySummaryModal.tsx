@@ -1,4 +1,5 @@
 import React from 'react';
+import { openPdf } from '../../lib/deviceKey';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import {
@@ -68,7 +69,7 @@ export const DailySummaryModal: React.FC<DailySummaryModalProps> = ({
 
   const handleOpenPdf = () => {
     const pdfUrl = ApiService.getDailySummaryPdfUrl(summary.date);
-    window.open(pdfUrl, '_blank');
+    openPdf(pdfUrl).catch(() => alert('No se pudo abrir el PDF.'));
   };
 
   return (

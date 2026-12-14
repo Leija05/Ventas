@@ -79,6 +79,21 @@ coincide con la tuya. Presiona **Crear / sincronizar llave pública** y **redesp
 
 ---
 
+## Un solo servidor para todos tus clientes (multi-dispositivo)
+
+Todos tus clientes usan **tu** servidor y **tu** base de datos. Cada dispositivo (navegador o celular) genera una llave secreta
+al abrirse por primera vez y de ella sale su **código de instalación**. El código identifica a ese negocio: su licencia y todos sus datos
+(ventas, productos, gastos, pedidos…) quedan separados de los demás. El código es público (se lo mandas a tu proveedor/a ti mismo);
+la llave secreta nunca sale del dispositivo, así que conocer el código no permite ver datos.
+
+- **Panel de administrador:** abre `https://TU-SERVIDOR/admin` y escribe tu `LICENSE_ADMIN_KEY`. Ves cada dispositivo, su licencia,
+  ventas e ingresos, productos y compras, y puedes **desactivar o reactivar** una licencia al instante.
+- **Desactivar desde la herramienta:** si configuraste el servidor en `generar_licencia.py`, «Desactivar» también bloquea al cliente en el servidor.
+- Un negocio nuevo aparece en el panel cuando compra o activa su licencia.
+- Cambiar de navegador o borrar los datos del sitio crea otro dispositivo (otro código); la licencia ligada al código anterior no se transfiere.
+  La app móvil guarda la llave en el almacenamiento de la app: al reinstalarla también se genera un dispositivo nuevo.
+- Datos que ya existían antes de este cambio (sin dueño) no aparecen en ningún negocio.
+
 ## Venta de licencias (tarjeta y WhatsApp)
 
 El cliente elige su plan en la pantalla de activación y tiene dos caminos:

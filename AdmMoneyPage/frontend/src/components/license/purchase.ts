@@ -1,11 +1,12 @@
 import { APP_CONFIG } from '../../config/appConfig';
+import { deviceHeaders } from '../../lib/deviceKey';
 
 export interface PlanInfo { id: string; name: string; duration: string; price: number; card: boolean }
 export interface PlansResponse { plans: PlanInfo[]; card_enabled: boolean; whatsapp: string; currency: string }
 export interface Order { id: string; plan: string; amount: number; method: 'whatsapp' | 'tarjeta'; status: 'pendiente' | 'pagado' | 'entregado'; whatsapp_url: string; token?: string; checkout_url?: string }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${APP_CONFIG.API_BASE_URL}${path}`, { headers: { 'Content-Type': 'application/json' }, ...init });
+  const res = await fetch(`${APP_CONFIG.API_BASE_URL}${path}`, { ...init, headers: { 'Content-Type': 'application/json', ...deviceHeaders() } });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'No se pudo completar la operación.');
   return body as T;

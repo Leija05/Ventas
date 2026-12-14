@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from ..core.database import get_db
+from ..core.tenant import require_tenant
 from . import business_service, license_service
 
 MP_API = "https://api.mercadopago.com"
@@ -128,7 +129,7 @@ def create_order(plan: str, method: str, name: str = "", return_url: Optional[st
 
 def get_order(order_id: str, sync: bool = False) -> dict:
     order = _orders().find_one({"_id": order_id})
-    if not order:
+    if not order or order.get("install_code") != require_tenant():
         raise PurchaseError("Pedido no encontrado.")
     if sync and order["status"] == "pendiente" and order["method"] == "tarjeta" and _mp_token():
         try:

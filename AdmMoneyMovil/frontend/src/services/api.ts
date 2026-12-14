@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
+import { deviceHeaders, deviceKeySync } from '../lib/deviceKey';
 import {
   Expense,
   CookieProduct,
@@ -202,8 +203,8 @@ export interface LicenseOrder {
 
 async function licenseCall<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_HOST}${endpoint}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...options,
+    headers: { 'Content-Type': 'application/json', ...(await deviceHeaders()) },
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -243,11 +244,12 @@ export class MobileApiService {
 
   private static async request<T>(endpoint: string, options?: RequestInit): Promise<T> {
     const res = await fetch(`${API_HOST}${endpoint}`, {
+      ...options,
       headers: {
         'Content-Type': 'application/json',
+        ...(await deviceHeaders()),
         ...(options?.headers || {})
-      },
-      ...options
+      }
     });
     if (!res.ok) {
       throw new Error(`API error: ${res.status}`);
@@ -351,6 +353,7 @@ export class MobileApiService {
 
       const res = await fetchWithTimeout(`${API_HOST}/scanner/upload`, {
         method: 'POST',
+        headers: await deviceHeaders(),
         body: formData,
       }, 25000);
 
@@ -655,7 +658,8 @@ export class MobileApiService {
 
   static getDailySummaryPdfUrl(date?: string): string {
     const query = date ? `?date=${encodeURIComponent(date)}` : '';
-    return `${API_HOST}/analytics/daily-summary/pdf${query}`;
+    // Se abre en el navegador (sin cabeceras): solo este PDF acepta la llave del dispositivo por ?k=
+    return `${API_HOST}/analytics/daily-summary/pdf${query}${query ? '&' : '?'}k=${deviceKeySync()}`;
   }
 }
 

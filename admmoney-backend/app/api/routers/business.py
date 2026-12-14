@@ -3,7 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from ...services import business_service, license_service, purchase_service
+from ...services import business_service, license_service, purchase_service, admin_service
 
 router = APIRouter(prefix="/api", tags=["Negocio y Licencia"])
 
@@ -111,3 +111,32 @@ def license_admin_orders(x_admin_key: Optional[str] = Header(default=None)):
 def license_admin_deliver(order_id: str, payload: DeliverRequest, x_admin_key: Optional[str] = Header(default=None)):
     _admin(x_admin_key)
     return _purchase(purchase_service.deliver, order_id, payload.token)
+
+
+class SuspendRequest(BaseModel):
+    suspended: bool
+
+
+def _admin_call(call, *args):
+    try:
+        return call(*args)
+    except admin_service.AdminError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+@router.get("/license/admin/clients")
+def license_admin_clients(x_admin_key: Optional[str] = Header(default=None)):
+    _admin(x_admin_key)
+    return {"clients": admin_service.list_clients()}
+
+
+@router.get("/license/admin/clients/{code}")
+def license_admin_client(code: str, x_admin_key: Optional[str] = Header(default=None)):
+    _admin(x_admin_key)
+    return _admin_call(admin_service.client_detail, code.upper())
+
+
+@router.post("/license/admin/clients/{code}/suspend")
+def license_admin_suspend(code: str, payload: SuspendRequest, x_admin_key: Optional[str] = Header(default=None)):
+    _admin(x_admin_key)
+    return _admin_call(admin_service.set_suspended, code.upper(), payload.suspended)

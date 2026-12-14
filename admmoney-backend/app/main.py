@@ -3,13 +3,15 @@ import traceback
 from typing import Optional
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from pathlib import Path
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .core.config import CORS_ORIGINS, UPLOAD_DIR
-from .core.database import init_db
+from .core.database import get_raw_db, init_db
+from .core.tenant import code_from_key, current_tenant, valid_code
 from .services import license_service
 from .api.routers.business import router as business_router
 from .api.routers.expenses import router as expenses_router
@@ -37,15 +39,65 @@ app = FastAPI(
 )
 
 # Bloqueo por licencia. Se registra antes que CORS para que CORS lo envuelva.
-OPEN_PATHS = {"/health", "/api/health", "/api/license/status", "/api/license/activate"}
+OPEN_PATHS = {"/health", "/api/health", "/admin", "/docs", "/openapi.json", "/redoc",
+              "/api/license/plans", "/api/license/mp-webhook"}
+# Páginas/endpoints que el público de cada negocio usa sin llave de dispositivo: se identifican con ?t=CÓDIGO
+PUBLIC_GET_BY_CODE = {"/menu", "/pedir", "/api/public/menu", "/api/public/promotions", "/api/public/settings/whatsapp"}
+PUBLIC_POST_BY_CODE = {"/api/public/orders"}
+# PDF que el dueño abre desde la app (sin poder enviar cabeceras): acepta la llave por ?k=
+PDF_BY_KEY = {"/analytics/daily-summary/pdf", "/api/analytics/daily-summary/pdf"}
+TICKET_PREFIXES = ("/tickets/", "/api/tickets/", "/t/", "/api/t/")
+
+
+def _tenant_from_ticket(path: str):
+    """Los tickets compartidos con el cliente final se identifican por su token (largo y aleatorio)."""
+    parts = [p for p in path.split("/") if p]
+    for token in parts[1:3]:
+        if len(token) >= 16:
+            raw = get_raw_db()
+            for coll in (raw.orders, raw.cookie_sales):
+                doc = coll.find_one({"ticket_token": token}, {"tenant": 1})
+                if doc and doc.get("tenant"):
+                    return doc["tenant"]
+    return None
+
 
 @app.middleware("http")
 async def require_license(request: Request, call_next):
-    if request.method != "OPTIONS" and request.url.path not in OPEN_PATHS and not request.url.path.startswith("/api/license/"):
+    if request.method == "OPTIONS":
+        return await call_next(request)
+    path = request.url.path
+    tenant = code_from_key(request.headers.get("x-device-key"))
+    if not tenant:
+        code = request.query_params.get("t", "").strip().upper()
+        if valid_code(code) and ((request.method == "GET" and path in PUBLIC_GET_BY_CODE) or
+                                 (request.method == "POST" and path in PUBLIC_POST_BY_CODE)):
+            tenant = code
+    if not tenant and request.method == "GET" and path in PDF_BY_KEY:
+        tenant = code_from_key(request.query_params.get("k"))
+    if not tenant and request.method == "GET" and path.startswith(TICKET_PREFIXES):
+        tenant = await run_in_threadpool(_tenant_from_ticket, path)
+    marker = current_tenant.set(tenant)
+    try:
+        if path in OPEN_PATHS or path.startswith(("/api/license/admin/", "/uploads/")):
+            return await call_next(request)
+        if not tenant:
+            return JSONResponse(status_code=400, content={"detail": "No se identificó el dispositivo. Actualiza la aplicación.", "error": "DeviceRequired"})
+        if path.startswith("/api/license/"):
+            return await call_next(request)
         status = await run_in_threadpool(license_service.get_status)
         if not status["active"]:
             return JSONResponse(status_code=403, content={"detail": status["message"], "error": "LicenseRequired"})
-    return await call_next(request)
+        return await call_next(request)
+    finally:
+        current_tenant.reset(marker)
+
+
+@app.get("/admin", response_class=HTMLResponse, include_in_schema=False)
+def admin_panel():
+    return HTMLResponse((Path(__file__).parent / "assets" / "admin.html").read_text(encoding="utf-8"),
+                        headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+
 
 # CORS configuration: allow_origin_regex matches any http/https origin (localhost, Expo, Render, Vercel)
 # without triggering browser violations of credential wildcards

@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from ...services.business_service import get_business
 from ...core.database import get_db, get_next_sequence
+from ...core.tenant import require_tenant
 from ...models.schemas import PublicOrderCreate, PublicOrderResponse
 
 router = APIRouter(tags=["Portal Web de Pedidos QR"])
@@ -901,6 +902,7 @@ def serve_public_ordering_page(request: Request):
     let appliedPromo = null;
 
     // Detectar endpoint API base
+    const TENANT = '__TENANT__';
     const API_BASE = window.location.origin.includes('localhost:8081') || window.location.protocol === 'file:'
       ? 'http://localhost:8000'
       : '';
@@ -913,8 +915,8 @@ def serve_public_ordering_page(request: Request):
     async function init() {
       try {
         const [menuRes, promoRes] = await Promise.all([
-          fetch(API_BASE + '/api/public/menu').then(r => r.json()).catch(() => []),
-          fetch(API_BASE + '/api/public/promotions').then(r => r.json()).catch(() => [])
+          fetch(API_BASE + '/api/public/menu?t=' + TENANT).then(r => r.json()).catch(() => []),
+          fetch(API_BASE + '/api/public/promotions?t=' + TENANT).then(r => r.json()).catch(() => [])
         ]);
 
         cookies = Array.isArray(menuRes) ? menuRes : (menuRes.cookies || []);
@@ -1115,7 +1117,7 @@ def serve_public_ordering_page(request: Request):
           discount_amount: appliedPromo ? appliedPromo.calculated_discount : 0.0
         };
 
-        const res = await fetch(API_BASE + '/api/public/orders', {
+        const res = await fetch(API_BASE + '/api/public/orders?t=' + TENANT, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -1151,5 +1153,5 @@ def serve_public_ordering_page(request: Request):
 """
     import html as _html
     biz = get_business()
-    html_content = html_content.replace("__BIZ_NAME__", _html.escape(biz["name"])).replace("__BIZ_SLOGAN__", _html.escape(biz["slogan"]))
+    html_content = html_content.replace("__BIZ_NAME__", _html.escape(biz["name"])).replace("__BIZ_SLOGAN__", _html.escape(biz["slogan"])).replace("__TENANT__", require_tenant())
     return HTMLResponse(content=html_content)
