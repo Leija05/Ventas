@@ -747,7 +747,11 @@ export const useAppStore = create<AppState>()(
         defaultQrPhone: state.defaultQrPhone,
       }),
       onRehydrateStorage: () => (state) => {
-        if (state?.backendUrl) {
+        if (state?.backendUrl && /admmoney-backend/i.test(state.backendUrl)) {
+          // URL antigua guardada por la versión anterior: usar la actual.
+          state.backendUrl = APP_CONFIG.DEFAULT_API_HOST;
+          setApiHost(APP_CONFIG.DEFAULT_API_HOST);
+        } else if (state?.backendUrl) {
           setApiHost(state.backendUrl);
         }
       },

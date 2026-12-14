@@ -18,7 +18,7 @@ import {
 // Default backend host (supports Render URL, local network IP, or localhost)
 const initialHost = process.env.EXPO_PUBLIC_API_URL
   ? (process.env.EXPO_PUBLIC_API_URL.endsWith('/api') ? process.env.EXPO_PUBLIC_API_URL : `${process.env.EXPO_PUBLIC_API_URL.replace(/\/+$/, '')}/api`)
-  : 'http://localhost:8000/api';
+  : 'https://ventas-backend-1bql.onrender.com/api';
 
 let API_HOST = initialHost;
 
