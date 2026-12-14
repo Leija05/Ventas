@@ -65,3 +65,10 @@
 @keyframes lg-sk{to{background-position:-200% 0}}
 @media (max-width:880px){.lg-wrap{grid-template-columns:1fr}.lg-hero{text-align:center;align-items:center}.lg-code code{font-size:.88rem}.lg-feats{display:none}.lg-h1{font-size:2rem}}
 @media (prefers-reduced-motion:reduce){.lg-root *,.lg-root *::before,.lg-root *::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important}}
+
+.lg-word{display:inline-block;min-width:6ch}
+.lg-ticket{margin-top:1.6rem;width:230px;padding:.9rem 1rem;border-radius:6px 6px 14px 14px;background:rgba(255,255,255,.08);border:1px solid var(--lg-line);backdrop-filter:blur(10px);font-size:.8rem;color:var(--lg-mute);box-shadow:0 20px 40px rgba(0,0,0,.4)}
+.lg-tk-h{display:flex;gap:.4rem;align-items:center;color:var(--lg-a);font-weight:700;margin-bottom:.5rem;padding-bottom:.4rem;border-bottom:1px dashed var(--lg-line)}
+.lg-tk-r,.lg-tk-t{display:flex;justify-content:space-between;padding:.12rem 0}
+.lg-tk-t{margin-top:.4rem;padding-top:.4rem;border-top:1px dashed var(--lg-line);color:var(--lg-text);font-weight:700;font-size:.95rem}
+@media (max-width:880px){.lg-ticket{display:none}}

@@ -4,6 +4,7 @@ import { KeyRound, Copy, Check, ShieldCheck, Zap, WifiOff, RefreshCw, AlertCircl
 import { useBusiness } from '../../context/BusinessContext';
 import './license.css';
 
+const WORDS = ['arrancar.', 'vender más.', 'crecer.', 'cobrar fácil.'];
 const FEATURES = [
   { icon: Receipt, title: 'Ventas rápidas', text: 'Cobra y emite tickets en segundos.' },
   { icon: BarChart3, title: 'Reportes claros', text: 'Sabe cuánto ganas cada día.' },
@@ -20,6 +21,9 @@ export const LicenseGate: React.FC<{ children: React.ReactNode }> = ({ children 
   const [copied, setCopied] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [shake, setShake] = useState(0);
+  const [wi, setWi] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
   const sparks = useMemo(() => Array.from({ length: 14 }, (_, i) => ({
     left: `${(i * 73) % 100}%`, top: `${40 + ((i * 37) % 55)}%`, delay: `${(i * 0.7) % 6}s`, dur: `${5 + (i % 5)}s`,
@@ -30,6 +34,12 @@ export const LicenseGate: React.FC<{ children: React.ReactNode }> = ({ children 
     const t = setTimeout(() => setCelebrate(false), 1500);
     return () => clearTimeout(t);
   }, [celebrate]);
+
+  useEffect(() => { const t = setInterval(() => setWi((n) => (n + 1) % WORDS.length), 2600); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    let n = 0; const t = setInterval(() => { n = (n + 1) % 6; setTotal([0, 45, 90, 135, 205, 260][n]); }, 1400);
+    return () => clearInterval(t);
+  }, []);
 
   if (license?.active && !celebrate) return <>{children}</>;
 
@@ -63,8 +73,15 @@ export const LicenseGate: React.FC<{ children: React.ReactNode }> = ({ children 
             <span style={{ fontSize: '1.15rem' }}>{business.name}</span>
           </motion.div>
           <motion.div className="lg-pill" {...item(1)}><span className="lg-dot" /> Licencia pendiente de activación</motion.div>
-          <motion.h1 className="lg-h1" {...item(2)}>Tu punto de venta,<br /><span className="lg-grad">listo para arrancar.</span></motion.h1>
+          <motion.h1 className="lg-h1" {...item(2)}>Tu punto de venta,<br /><span className="lg-grad">listo para </span>
+            <span className="lg-word"><AnimatePresence mode="wait"><motion.span key={wi} className="lg-grad" initial={{ y: 28, opacity: 0, filter: 'blur(6px)' }} animate={{ y: 0, opacity: 1, filter: 'blur(0px)' }} exit={{ y: -28, opacity: 0, filter: 'blur(6px)' }} transition={{ duration: 0.4 }}>{WORDS[wi]}</motion.span></AnimatePresence></span></motion.h1>
           <motion.p className="lg-sub" {...item(3)}>Activa tu licencia en dos pasos y empieza a vender, controlar tu inventario y ver tus ganancias desde hoy.</motion.p>
+          <motion.div className="lg-ticket" {...item(3)} animate={reduce ? { opacity: 1, y: 0 } : { opacity: 1, y: [0, -10, 0], rotate: [-2, 1, -2] }} transition={{ opacity: { duration: 0.6, delay: 0.4 }, y: { duration: 6, repeat: Infinity, ease: 'easeInOut' }, rotate: { duration: 6, repeat: Infinity, ease: 'easeInOut' } }}>
+            <div className="lg-tk-h"><Receipt size={14} /> Ticket #0042</div>
+            <div className="lg-tk-r"><span>2 × Burrito</span><span>$90</span></div>
+            <div className="lg-tk-r"><span>1 × Refresco</span><span>$25</span></div>
+            <div className="lg-tk-t"><span>Total</span><motion.b key={total} initial={{ scale: 1.3, color: '#4ade80' }} animate={{ scale: 1, color: '#fff' }}>${total}</motion.b></div>
+          </motion.div>
           <div className="lg-feats">
             {FEATURES.map((f, i) => (
               <motion.div className="lg-feat" key={f.title} {...item(4 + i)}>
@@ -74,6 +91,9 @@ export const LicenseGate: React.FC<{ children: React.ReactNode }> = ({ children 
           </div>
         </div>
 
+        <div onMouseMove={(e) => { if (reduce) return; const r = e.currentTarget.getBoundingClientRect(); setTilt({ x: ((e.clientX - r.left) / r.width - 0.5) * 6, y: ((e.clientY - r.top) / r.height - 0.5) * -6 }); }}
+          onMouseLeave={() => setTilt({ x: 0, y: 0 })}
+          style={{ transform: `perspective(900px) rotateY(${tilt.x}deg) rotateX(${tilt.y}deg)`, transition: 'transform .2s ease-out' }}>
         <motion.div
           className="lg-card"
           initial={reduce ? false : { opacity: 0, y: 40, scale: 0.96 }}
@@ -140,6 +160,7 @@ export const LicenseGate: React.FC<{ children: React.ReactNode }> = ({ children 
             )}
           </AnimatePresence>
         </motion.div>
+        </div>
       </div>
     </div>
   );
