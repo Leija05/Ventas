@@ -1,7 +1,9 @@
+import re
 import urllib.parse
-from datetime import datetime, date
+from datetime import datetime
 from typing import List, Dict, Any, Optional
 from ..core.database import get_db, get_next_sequence
+from ..core.time_utils import now_iso, today_iso
 from ..models.schemas import OrderCreate, OrderUpdate
 from .ticket_token_service import generate_ticket_token, ensure_ticket_token
 
@@ -33,7 +35,7 @@ class OrderService:
         if payment_status:
             query["payment_status"] = payment_status
         if customer_name:
-            query["customer_name"] = {"$regex": customer_name, "$options": "i"}
+            query["customer_name"] = {"$regex": re.escape(customer_name), "$options": "i"}
 
         cursor = db.orders.find(query, {"_id": 0}).sort([("delivery_date", 1), ("id", -1)])
         orders = list(cursor)
@@ -74,8 +76,8 @@ class OrderService:
     def create_order(data: OrderCreate) -> Dict[str, Any]:
         db = get_db()
         new_id = get_next_sequence("orders")
-        now_str = datetime.utcnow().isoformat()
-        today_str = date.today().isoformat()
+        now_str = now_iso()
+        today_str = today_iso()
 
         items_list = [it.model_dump() if hasattr(it, "model_dump") else dict(it) for it in data.items]
         raw_subtotal = round(sum(float(it.get("subtotal", 0.0)) for it in items_list), 2)
@@ -155,7 +157,7 @@ class OrderService:
             return
 
         cust_name = order_dict.get("customer_name") or "Cliente"
-        deliv_date = order_dict.get("delivery_date") or date.today().isoformat()
+        deliv_date = order_dict.get("delivery_date") or today_iso()
         pay_method = order_dict.get("payment_method") or "Efectivo"
         promo_id = order_dict.get("promotion_id")
         promo_name = order_dict.get("promotion_name")
@@ -189,7 +191,7 @@ class OrderService:
                 "promotion_id": promo_id,
                 "promotion_name": promo_name,
                 "discount_amount": discount,
-                "created_at": datetime.utcnow().isoformat()
+                "created_at": now_iso()
             })
 
     @staticmethod
@@ -206,7 +208,7 @@ class OrderService:
             return
 
         cust_name = order_dict.get("customer_name") or "Cliente"
-        deliv_date = order_dict.get("delivery_date") or date.today().isoformat()
+        deliv_date = order_dict.get("delivery_date") or today_iso()
         pay_method = order_dict.get("payment_method") or "Efectivo"
         deposit = float(order_dict.get("deposit_amount", 0.0))
         if deposit <= 0:
@@ -231,7 +233,7 @@ class OrderService:
             "promotion_id": None,
             "promotion_name": None,
             "discount_amount": 0.0,
-            "created_at": datetime.utcnow().isoformat()
+            "created_at": now_iso()
         })
 
     @staticmethod
@@ -399,7 +401,7 @@ class OrderService:
 
                 # Descontar del insumo correspondiente
                 db.cookie_ingredients.update_one(
-                    {"name": {"$regex": f"^{ing_name}", "$options": "i"}},
+                    {"name": {"$regex": f"^{re.escape(ing_name)}$", "$options": "i"}},
                     {"$inc": {"stock_quantity": -round(required_total, 2)}}
                 )
 
@@ -427,7 +429,7 @@ class OrderService:
                 required_total = raw_qty * qty if is_unit_recipe else (raw_qty / batch_yield) * qty
 
                 db.cookie_ingredients.update_one(
-                    {"name": {"$regex": f"^{ing_name}", "$options": "i"}},
+                    {"name": {"$regex": f"^{re.escape(ing_name)}$", "$options": "i"}},
                     {"$inc": {"stock_quantity": round(required_total, 2)}}
                 )
 
@@ -466,7 +468,7 @@ class OrderService:
         raw_materials_needed: Dict[str, Dict[str, Any]] = {}
 
         for ord_doc in orders:
-            d_date = ord_doc.get("delivery_date", date.today().isoformat())
+            d_date = ord_doc.get("delivery_date", today_iso())
             if d_date not in by_day:
                 by_day[d_date] = {p_name: 0 for p_name in product_names}
 
@@ -488,10 +490,13 @@ class OrderService:
                 prod_data = next((p for p in all_products if p["id"] == p_id or p["name"] == p_name), None)
                 if prod_data:
                     b_yield = max(prod_data.get("batch_yield", 16), 1)
+                    is_unit_recipe = prod_data.get("is_unit_recipe", True)
                     waste_mult = 1.0 + (prod_data.get("waste_pct", 2.0) / 100.0)
                     for ing in prod_data.get("ingredients", []):
                         i_name = ing.get("name")
-                        req_qty = ((float(ing.get("quantity", 0.0)) / b_yield) * qty) * waste_mult
+                        raw_qty = float(ing.get("quantity", 0.0))
+                        per_unit = raw_qty if is_unit_recipe else (raw_qty / b_yield)
+                        req_qty = (per_unit * qty) * waste_mult
                         i_unit = ing.get("unit", "g")
                         if i_name not in raw_materials_needed:
                             raw_materials_needed[i_name] = {

@@ -1,7 +1,8 @@
 import math
-from datetime import datetime, date
+import re
 from typing import List, Dict, Any, Optional
 from ..core.database import get_db, get_next_sequence
+from ..core.time_utils import now_iso, today_iso
 from ..models.schemas import (
     IngredientCreate, IngredientUpdate, IngredientPurchaseCreate,
     CookieProductCreate, CookieProductUpdate,
@@ -45,7 +46,7 @@ class CookieService:
     @staticmethod
     def create_ingredient(data: IngredientCreate) -> Dict[str, Any]:
         db = get_db()
-        now_str = datetime.utcnow().isoformat()
+        now_str = now_iso()
         cost_per_unit = data.package_cost / data.package_quantity if data.package_quantity > 0 else 0.0
 
         new_id = get_next_sequence("cookie_ingredients")
@@ -79,7 +80,7 @@ class CookieService:
         cost_per_unit = pkg_cost / pkg_qty if pkg_qty > 0 else 0.0
 
         update_fields: Dict[str, Any] = {
-            "updated_at": datetime.utcnow().isoformat(),
+            "updated_at": now_iso(),
             "cost_per_unit": round(cost_per_unit, 2)
         }
 
@@ -126,8 +127,8 @@ class CookieService:
         else:
             new_cpp = (purchased_total_cost / purchased_qty) if purchased_qty > 0 else 0.0
 
-        now_str = datetime.utcnow().isoformat()
-        today_str = date.today().isoformat()
+        now_str = now_iso()
+        today_str = today_iso()
 
         # Actualizar insumo
         db.cookie_ingredients.update_one(
@@ -263,7 +264,7 @@ class CookieService:
     @staticmethod
     def create_cookie(data: CookieProductCreate) -> Dict[str, Any]:
         db = get_db()
-        now_str = datetime.utcnow().isoformat()
+        now_str = now_iso()
         waste_pct = float(data.waste_pct if data.waste_pct is not None else 2.0)
         packaging_cost = float(data.packaging_cost or 0.0)
 
@@ -383,7 +384,7 @@ class CookieService:
         db = get_db()
         cookie = db.cookie_products.find_one({"id": cookie_id})
         if not cookie:
-            raise ValueError("Producto no encontrada")
+            raise ValueError("Producto no encontrado")
 
         yield_count = int(cookie.get("batch_yield") or 10)
         units_added = batches * yield_count
@@ -408,7 +409,7 @@ class CookieService:
                 )
             else:
                 db.cookie_ingredients.update_one(
-                    {"name": {"$regex": f"^{ing_name}$", "$options": "i"}},
+                    {"name": {"$regex": f"^{re.escape(ing_name)}$", "$options": "i"}},
                     {"$inc": {"stock_quantity": -qty_to_deduct}}
                 )
 
@@ -543,9 +544,11 @@ class CookieService:
             min_units_limit = 999999
             bottleneck_info = None
 
+            is_unit_recipe = c.get("is_unit_recipe", True)
             for ing in ingredients:
                 ing_name = ing.get("name")
-                qty_per_unit = float(ing.get("quantity", 0.0)) / batch_yield
+                raw_qty = float(ing.get("quantity", 0.0))
+                qty_per_unit = raw_qty if is_unit_recipe else (raw_qty / batch_yield)
                 if qty_per_unit <= 0:
                     continue
 
@@ -618,11 +621,14 @@ class CookieService:
 
         unit_price = float(data.unit_price) if (data.unit_price is not None and data.unit_price > 0) else float(cookie["sale_price"])
         unit_cost = float(cookie["recipe_cost"])
-        total_revenue = round(unit_price * data.quantity, 2)
+        raw_subtotal = round(unit_price * data.quantity, 2)
+        discount_amount = max(0.0, round(float(data.discount_amount or 0.0), 2))
+        discount_amount = min(discount_amount, raw_subtotal)
+        total_revenue = max(0.0, round(raw_subtotal - discount_amount, 2))
         total_cost = round(unit_cost * data.quantity, 2)
         net_profit = round(total_revenue - total_cost, 2)
-        sale_date = data.sale_date or date.today().isoformat()
-        now_str = datetime.utcnow().isoformat()
+        sale_date = data.sale_date or today_iso()
+        now_str = now_iso()
         ticket_token = generate_ticket_token()
 
         new_id = get_next_sequence("cookie_sales")
@@ -640,6 +646,10 @@ class CookieService:
             "customer_name": data.customer_name or "Cliente Mostrador",
             "payment_method": data.payment_method or "Efectivo",
             "notes": data.notes or "",
+            "promotion_id": data.promotion_id,
+            "promotion_name": data.promotion_name,
+            "discount_amount": discount_amount,
+            "order_id": data.order_id,
             "ticket_token": ticket_token,
             "created_at": now_str
         }

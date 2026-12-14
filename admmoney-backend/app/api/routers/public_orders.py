@@ -1,20 +1,31 @@
 import os
+import re
 import random
 import urllib.parse
-from datetime import datetime, date, timedelta
+from datetime import timedelta
 from typing import List, Dict, Any, Optional
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
+from ...services import auth_service
 from ...services.business_service import get_business
 from ...core.database import get_db, get_next_sequence
+from ...core.rate_limit import client_ip, public_order_limiter
+from ...core.time_utils import now_local, today_iso
 from ...models.schemas import PublicOrderCreate, PublicOrderResponse
 
 router = APIRouter(tags=["Portal Web de Pedidos QR"])
 
+
 def generate_unique_folio() -> str:
-    """Genera un folio único irrepetible con prefijo LK, ej: #LK-7482"""
-    num = random.randint(1000, 9999)
-    return f"#LK-{num}"
+    """Genera un folio único irrepetible con el prefijo del negocio, ej: #MP-7482"""
+    db = get_db()
+    prefix = get_business().get("folio_prefix") or "MP"
+    for _ in range(15):
+        num = random.randint(1000, 9999)
+        folio = f"#{prefix}-{num}"
+        if not db.orders.find_one({"folio": folio}):
+            return folio
+    return f"#{prefix}-{random.randint(10000, 99999)}"
 
 @router.get("/api/public/menu")
 def get_public_menu():
@@ -31,7 +42,7 @@ def get_public_promotions():
     return promos
 
 @router.get("/api/public/blacklist")
-def get_public_blacklist():
+def get_public_blacklist(_user: dict = Depends(auth_service.require_roles("admin", "cashier"))):
     """Retorna la lista de números bloqueados para la app móvil"""
     db = get_db()
     blocked = list(db.blacklisted_phones.find({}, {"_id": 0}))
@@ -43,11 +54,12 @@ def create_public_order(data: PublicOrderCreate, request: Request):
     Crea un pedido desde la web QR del cliente con estrategia anti-mermas y promociones automáticas:
     - Aplica promociones y descuentos activos automáticamente al calcular el total.
     - Estado 'Pendiente de Confirmación' (visible en app con badge y confirmable con 1 toque).
-    - Genera folio único inviolable (#LK-XXXX).
-    - Rate limiting estricto: máximo 2 pedidos activos sin confirmar por teléfono.
+    - Genera folio único inviolable.
+    - Rate limiting estricto por IP y máximo 2 pedidos activos sin confirmar por teléfono.
     - Bloqueo de números en lista negra.
     - Expiración a 45 minutos si no se envía el WhatsApp.
     """
+    public_order_limiter.check(client_ip(request))
     db = get_db()
     clean_phone = "".join(c for c in data.customer_phone if c.isdigit())
     if len(clean_phone) < 10:
@@ -185,11 +197,15 @@ def create_public_order(data: PublicOrderCreate, request: Request):
     net_profit = round(total_amount - total_cost, 2)
 
     # 5. Generar Folio único y fechas
+    biz = get_business()
+    tz = biz.get("timezone")
+    currency = biz.get("currency", "MXN")
+    country_code = biz.get("country_code", "52")
     folio = generate_unique_folio()
     new_id = get_next_sequence("orders")
-    now = datetime.utcnow()
+    now = now_local(tz).replace(tzinfo=None)
     expires_at = (now + timedelta(minutes=45)).isoformat()
-    delivery_date = data.delivery_date or date.today().isoformat()
+    delivery_date = data.delivery_date or today_iso(tz)
 
     # 6. Obtener teléfono de recepción de WhatsApp (Línea activa configurada)
     target_wa = "".join(c for c in (data.target_phone or "") if c.isdigit())
@@ -199,29 +215,29 @@ def create_public_order(data: PublicOrderCreate, request: Request):
             default_line = settings_doc.get("defaultQrPhone", "phone1")
             target_wa = "".join(c for c in str(settings_doc.get(default_line, "")) if c.isdigit())
     if not target_wa or len(target_wa) < 10:
-        target_wa = "".join(c for c in get_business().get("phone", "") if c.isdigit())
+        target_wa = "".join(c for c in biz.get("phone", "") if c.isdigit())
     if not target_wa or len(target_wa) < 10:
         raise HTTPException(status_code=400, detail="El negocio aún no configura su número de WhatsApp.")
 
-    if not target_wa.startswith("52") and len(target_wa) == 10:
-        target_wa = "52" + target_wa
+    if country_code and not target_wa.startswith(country_code) and len(target_wa) == 10:
+        target_wa = country_code + target_wa
 
     # 7. Mensaje estructurado, limpio, profesional - Cero emojis
     items_lines = "\n".join(f"  - {it['quantity']}x {it['product_name']} (${it['unit_price']:.2f} c/u)" for it in items_list)
-    promo_block = f"\nPromocion aplicada: {applied_promo_name} (-${applied_discount:.2f} MXN)" if applied_discount > 0 else ""
+    promo_block = f"\nPromocion aplicada: {applied_promo_name} (-${applied_discount:.2f} {currency})" if applied_discount > 0 else ""
     notes_block = f"\nNotas: {data.notes.strip()}" if data.notes and data.notes.strip() else ""
 
     wa_message = (
-        f"{get_business()['name'].upper()} - PEDIDO EN LINEA\n"
+        f"{biz['name'].upper()} - PEDIDO EN LINEA\n"
         f"Confirmacion de Orden: {folio}\n\n"
         f"Cliente: {data.customer_name.strip()}\n"
         f"Telefono: {clean_phone}\n\n"
         f"DETALLE DEL PEDIDO:\n"
         f"{items_lines}\n\n"
         f"RESUMEN DE CUENTA:\n"
-        f"Subtotal: ${raw_subtotal:.2f} MXN"
+        f"Subtotal: ${raw_subtotal:.2f} {currency}"
         f"{promo_block}\n"
-        f"Total a pagar contra entrega: ${total_amount:.2f} MXN\n\n"
+        f"Total a pagar contra entrega: ${total_amount:.2f} {currency}\n\n"
         f"ENTREGA PROGRAMADA:\n"
         f"Fecha: {delivery_date}\n"
         f"Horario sugerido: {data.delivery_time}"
@@ -238,7 +254,7 @@ def create_public_order(data: PublicOrderCreate, request: Request):
         "customer_name": data.customer_name.strip(),
         "customer_phone": clean_phone,
         "delivery_date": delivery_date,
-        "order_date": date.today().isoformat(),
+        "order_date": today_iso(tz),
         "status": "Pendiente de Confirmación",
         "payment_method": "Contra Entrega",
         "payment_status": "Pendiente",
@@ -261,7 +277,7 @@ def create_public_order(data: PublicOrderCreate, request: Request):
     db.orders.insert_one(order_doc)
 
     # Registrar cliente en directorio si no existe
-    existing_cust = db.customers.find_one({"name": {"$regex": f"^{data.customer_name.strip()}$", "$options": "i"}})
+    existing_cust = db.customers.find_one({"name": {"$regex": f"^{re.escape(data.customer_name.strip())}$", "$options": "i"}})
     if not existing_cust:
         cust_id = get_next_sequence("customers")
         db.customers.insert_one({
@@ -281,24 +297,31 @@ def create_public_order(data: PublicOrderCreate, request: Request):
         "whatsapp_url": wa_url,
         "whatsapp_message": wa_message,
         "expires_at": expires_at,
-        "message": f"Pedido {folio} registrado. Por favor confirma tu orden por WhatsApp para hornearla de inmediato."
+        "message": f"Pedido {folio} registrado. Por favor confirma tu orden por WhatsApp para prepararlo de inmediato."
     }
 
 # ----------------- BLOQUEO Y LISTA NEGRA ANTI-BROMISTAS ----------------- #
 @router.post("/api/public/blacklist/{phone}")
-def add_to_blacklist(phone: str, reason: Optional[str] = "Broma o pedido falso"):
-    """Permite al repostero bloquear un número para evitar pedidos falsos futuros"""
+def add_to_blacklist(
+    phone: str,
+    reason: Optional[str] = "Broma o pedido falso",
+    _user: dict = Depends(auth_service.require_roles("admin", "cashier")),
+):
+    """Permite al negocio bloquear un número para evitar pedidos falsos futuros"""
     db = get_db()
     clean = "".join(c for c in phone if c.isdigit())
     db.blacklisted_phones.update_one(
         {"phone": clean},
-        {"$set": {"phone": clean, "reason": reason, "blocked_at": datetime.utcnow().isoformat()}},
+        {"$set": {"phone": clean, "reason": reason, "blocked_at": now_local().replace(tzinfo=None).isoformat()}},
         upsert=True
     )
     return {"message": f"Número {clean} añadido a la lista negra."}
 
 @router.delete("/api/public/blacklist/{phone}")
-def remove_from_blacklist(phone: str):
+def remove_from_blacklist(
+    phone: str,
+    _user: dict = Depends(auth_service.require_roles("admin", "cashier")),
+):
     db = get_db()
     clean = "".join(c for c in phone if c.isdigit())
     db.blacklisted_phones.delete_one({"phone": clean})
@@ -306,7 +329,10 @@ def remove_from_blacklist(phone: str):
 
 # ----------------- CONFIGURACIÓN WHATSAPP SYNC ----------------- #
 @router.post("/api/public/settings/whatsapp")
-def save_public_whatsapp_settings(data: Dict[str, Any]):
+def save_public_whatsapp_settings(
+    data: Dict[str, Any],
+    _user: dict = Depends(auth_service.require_roles("admin")),
+):
     """Guarda en BD los números y línea activa para que el portal web QR siempre sepa a qué chat mandar"""
     db = get_db()
     doc = {
@@ -316,13 +342,13 @@ def save_public_whatsapp_settings(data: Dict[str, Any]):
         "label1": data.get("label1", ""),
         "label2": data.get("label2", ""),
         "defaultQrPhone": data.get("defaultQrPhone", "phone1"),
-        "updated_at": datetime.utcnow().isoformat()
+        "updated_at": now_local().replace(tzinfo=None).isoformat()
     }
     db.app_settings.update_one({"key": "whatsapp_settings"}, {"$set": doc}, upsert=True)
     return {"message": "Configuración de WhatsApp guardada en la base de datos.", "settings": doc}
 
 @router.get("/api/public/settings/whatsapp")
-def get_public_whatsapp_settings():
+def get_public_whatsapp_settings(_user: dict = Depends(auth_service.require_roles("admin", "cashier"))):
     db = get_db()
     doc = db.app_settings.find_one({"key": "whatsapp_settings"}, {"_id": 0})
     return doc or {}
@@ -802,7 +828,7 @@ def serve_public_ordering_page(request: Request):
   <header>
     <div class="brand-eyebrow">__BIZ_NAME__</div>
     <h1>__BIZ_SLOGAN__</h1>
-    <div class="brand-tagline">Arma tu pedido y recíbelo calientito</div>
+    <div class="brand-tagline">Arma tu pedido en segundos y confírmalo por WhatsApp</div>
   </header>
 
   <div class="container">
@@ -868,7 +894,7 @@ def serve_public_ordering_page(request: Request):
     <div class="total-col">
       <div class="total-lbl">Total a pagar</div>
       <div class="total-val-row">
-        <div class="total-val" id="totalDisplay">$0.00 MXN</div>
+        <div class="total-val" id="totalDisplay">$0.00 __BIZ_CURRENCY__</div>
         <div class="total-orig" id="origDisplay" style="display: none;">$0.00</div>
       </div>
       <div class="total-promo-hint" id="promoHint" style="display: none;">Promoción aplicada</div>
@@ -884,9 +910,9 @@ def serve_public_ordering_page(request: Request):
       <div class="modal-badge-icon">&#10004;</div>
       <h2 class="modal-title">¡Orden Registrada!</h2>
       <p class="modal-sub">Tu folio oficial de pedido es:</p>
-      <div class="modal-folio-pill" id="modalFolio">#LK-0000</div>
+      <div class="modal-folio-pill" id="modalFolio">#MP-0000</div>
       <p class="modal-desc">
-        Tu pedido ha sido guardado. Pulsa el botón de abajo para enviar el mensaje de confirmación por WhatsApp y enviarlo directamente al cocina.
+        Tu pedido ha sido guardado. Pulsa el botón de abajo para enviar el mensaje de confirmación por WhatsApp y enviarlo directamente a preparación.
       </p>
       <a href="#" id="modalWaBtn" class="btn-wa-confirm" target="_blank">
         Abrir WhatsApp y Confirmar
@@ -905,8 +931,9 @@ def serve_public_ordering_page(request: Request):
       ? 'http://localhost:8000'
       : '';
 
-    // Cargar fecha de hoy por defecto
-    const todayStr = new Date().toISOString().split('T')[0];
+    const BIZ_CURRENCY = "__BIZ_CURRENCY__";
+    // Cargar fecha local de hoy por defecto
+    const todayStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
     document.getElementById('custDate').value = todayStr;
     document.getElementById('custDate').min = todayStr;
 
@@ -1040,7 +1067,7 @@ def serve_public_ordering_page(request: Request):
 
       // Actualizar UI
       document.getElementById('unitsCount').innerText = `${totalUnits} ${totalUnits === 1 ? 'producto' : 'productos'}`;
-      document.getElementById('totalDisplay').innerText = `$${finalTotal.toFixed(2)} MXN`;
+      document.getElementById('totalDisplay').innerText = `$${finalTotal.toFixed(2)} ${BIZ_CURRENCY}`;
 
       const origEl = document.getElementById('origDisplay');
       const hintEl = document.getElementById('promoHint');
@@ -1054,7 +1081,7 @@ def serve_public_ordering_page(request: Request):
 
         alertBox.style.display = 'flex';
         document.getElementById('livePromoText').innerText = `Promoción activada: ${appliedPromo.name}`;
-        document.getElementById('livePromoSaving').innerText = `Ahorras $${bestDiscount.toFixed(2)} MXN`;
+        document.getElementById('livePromoSaving').innerText = `Ahorras $${bestDiscount.toFixed(2)} ${BIZ_CURRENCY}`;
       } else {
         origEl.style.display = 'none';
         hintEl.style.display = 'none';
@@ -1151,5 +1178,10 @@ def serve_public_ordering_page(request: Request):
 """
     import html as _html
     biz = get_business()
-    html_content = html_content.replace("__BIZ_NAME__", _html.escape(biz["name"])).replace("__BIZ_SLOGAN__", _html.escape(biz["slogan"]))
+    html_content = (
+        html_content
+        .replace("__BIZ_NAME__", _html.escape(biz["name"]))
+        .replace("__BIZ_SLOGAN__", _html.escape(biz["slogan"]))
+        .replace("__BIZ_CURRENCY__", _html.escape(biz.get("currency", "MXN")))
+    )
     return HTMLResponse(content=html_content)

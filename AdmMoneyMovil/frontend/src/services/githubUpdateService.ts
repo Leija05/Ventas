@@ -77,7 +77,7 @@ class GitHubUpdateService {
       const response = await fetch(APP_CONFIG.GITHUB_RELEASES_URL, {
         headers: {
           Accept: 'application/vnd.github.v3+json',
-          'User-Agent': 'AdmMoney-Mobile-App',
+          'User-Agent': 'MiPuesto-Mobile-App',
         },
       });
 
@@ -167,7 +167,7 @@ class GitHubUpdateService {
     }
 
     try {
-      const targetFileName = 'admmoney_update.apk';
+      const targetFileName = 'mipuesto_update.apk';
       const fileUri = `${FileSystem.cacheDirectory}${targetFileName}`;
 
       // Si existía un archivo de descarga previo, eliminarlo

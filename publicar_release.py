@@ -19,7 +19,7 @@ import subprocess
 
 def print_banner():
     print("=" * 72)
-    print("   ADM MONEY — COMPILADOR LOCAL Y PUBLICADOR AUTOMÁTICO EN GITHUB")
+    print("   MIPUESTO POS — COMPILADOR LOCAL Y PUBLICADOR AUTOMÁTICO EN GITHUB")
     print("=" * 72)
     print()
 
@@ -140,7 +140,7 @@ def main():
     tag = tag_input if tag_input else suggested_tag
     clean_version = tag.lstrip("vV")
 
-    default_title = f"Adm Money {tag} - Actualización Oficial"
+    default_title = f"MiPuesto {tag} - Actualización Oficial"
     title_input = input(f"Título del Release [ENTER para '{default_title}']: ").strip()
     title = title_input if title_input else default_title
 
@@ -149,7 +149,7 @@ def main():
     notes_input = input("Notas: ").strip()
     if not notes_input:
         notes_input = (
-            f"Versión {tag} de Adm Money:\n"
+            f"Versión {tag} de MiPuesto POS:\n"
             "- Optimización en la gestión de pedidos y tiempos de entrega.\n"
             "- Diseño responsivo mejorado y navegación ultra fluida en pantallas móviles.\n"
             "- Mejoras de estabilidad, rendimiento y cálculo de costos de producción."

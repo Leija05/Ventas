@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ConfirmationModal } from '../src/components/ui/ConfirmationModal';
 import { ThemeTransitionOverlay } from '../src/components/ui/ThemeTransitionOverlay';
 import { ActivationScreen } from '../src/components/license/ActivationScreen';
+import { MobileAuthScreen } from '../src/components/auth/MobileAuthScreen';
 import { confirmAction } from '../src/stores/confirmation.store';
 
 // Global polyfill: replaces native system dialogs with the custom ConfirmationModal
@@ -88,6 +89,8 @@ export default function RootLayout() {
   const loadLicense = useAppStore((state) => state.loadLicense);
   const license = useAppStore((state) => state.license);
   const licenseChecked = useAppStore((state) => state.licenseChecked);
+  const currentUser = useAppStore((state) => state.currentUser);
+  const authChecked = useAppStore((state) => state.authChecked);
   const colors = useThemeColors();
 
   useEffect(() => {
@@ -114,11 +117,11 @@ export default function RootLayout() {
 
   const isActive = !!license?.active;
   useEffect(() => {
-    if (isActive) loadAllData();
-  }, [isActive, loadAllData]);
+    if (isActive && currentUser) loadAllData();
+  }, [isActive, currentUser, loadAllData]);
 
   // Prevent children from mounting before fonts are loaded so that icon sets don't mount in uninitialized empty state
-  if ((!fontsLoaded && !fontError) || !licenseChecked) {
+  if ((!fontsLoaded && !fontError) || !licenseChecked || (isActive && !authChecked)) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bgPrimary, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator size="large" color={colors.brand} />
@@ -131,6 +134,15 @@ export default function RootLayout() {
       <View style={{ flex: 1, backgroundColor: colors.bgPrimary }}>
         <StatusBar style={colors.isDark ? 'light' : 'dark'} />
         <ActivationScreen />
+      </View>
+    );
+  }
+
+  if (!currentUser) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bgPrimary }}>
+        <StatusBar style={colors.isDark ? 'light' : 'dark'} />
+        <MobileAuthScreen />
       </View>
     );
   }

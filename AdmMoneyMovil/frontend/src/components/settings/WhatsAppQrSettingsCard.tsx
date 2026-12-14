@@ -471,7 +471,7 @@ export const WhatsAppQrSettingsCard: React.FC = () => {
 
         <Text style={[styles.qrInstructions, { color: colors.textDim }]}>
           {qrDestinationMode === 'web'
-            ? 'Tus clientes escanean este código y entran directamente a tu página web de Lucky Cookies (/pedir). Allí eligen productos, ven fotos, llenan su formulario y al enviar se abre WhatsApp con su folio.'
+            ? 'Tus clientes escanean este código y entran directamente a tu menú digital (/pedir). Allí eligen productos, ven fotos, llenan su formulario y al enviar se abre WhatsApp con su folio.'
             : 'Tus clientes escanean este código y se les abre el chat directo de WhatsApp con la línea configurada.'}
         </Text>
 

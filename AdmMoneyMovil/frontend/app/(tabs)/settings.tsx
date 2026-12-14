@@ -52,6 +52,8 @@ export default function SettingsScreen() {
     setTicketFooterText,
     privacyMode,
     setPrivacyMode,
+    currentUser,
+    logout,
   } = useAppStore();
 
   const colors = useThemeColors();
@@ -131,9 +133,37 @@ export default function SettingsScreen() {
             </Text>
           </View>
 
-          {/* DEDICATORIA ESPECIAL HECHA CON AMOR */}
+          {/* SESIÓN ACTIVA Y ROL */}
+          {currentUser && (
+            <DoubleBezelCard style={styles.sectionCard}>
+              <View style={styles.statusRow}>
+                <View style={{ flex: 1, paddingRight: 12 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Ionicons name="person-circle-outline" size={19} color={colors.brand} />
+                    <Text style={[styles.cardTitle, { color: colors.textMain }]}>{currentUser.full_name}</Text>
+                  </View>
+                  <Text style={[styles.cardSub, { color: colors.textDim }]}>
+                    @{currentUser.username} · Rol: {currentUser.role === 'admin' ? 'Dueño / Admin' : currentUser.role === 'cashier' ? 'Cajero' : 'Cocina'}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={logout}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 8,
+                    borderRadius: 10,
+                    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(239, 68, 68, 0.35)',
+                  }}
+                >
+                  <Text style={{ color: '#EF4444', fontWeight: '800', fontSize: 12 }}>Cerrar Sesión</Text>
+                </TouchableOpacity>
+              </View>
+            </DoubleBezelCard>
+          )}
 
-          {/* 1. SINCRONIZACIÓN Y CONEXIÓN A LA NUBE (LIMPIO, SIN URLS EXPUESTAS) */}
+          {/* 1. SINCRONIZACIÓN Y CONEXIÓN A LA NUBE */}
           <DoubleBezelCard style={styles.sectionCard}>
             <View style={styles.statusRow}>
               <View style={{ flex: 1, paddingRight: 12 }}>

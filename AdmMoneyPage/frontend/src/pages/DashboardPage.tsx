@@ -72,17 +72,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
   const dailyTrendData = summary?.daily_trend && summary.daily_trend.length > 0
     ? summary.daily_trend
-    : [
-        { date: 'Lun', expenses: 400, cookie_revenue: 630, cookie_profit: 459 },
-        { date: 'Mar', expenses: 650, cookie_revenue: 540, cookie_profit: 381 },
-        { date: 'Mié', expenses: 380, cookie_revenue: 720, cookie_profit: 483 },
-        { date: 'Jue', expenses: 890, cookie_revenue: 400, cookie_profit: 286 },
-        { date: 'Vie', expenses: 350, cookie_revenue: 840, cookie_profit: 612 },
-        { date: 'Sáb', expenses: 1420, cookie_revenue: 1200, cookie_profit: 850 },
-        { date: 'Hoy', expenses: 400, cookie_revenue: 950, cookie_profit: 680 },
-      ];
+    : [];
 
-  const maxVal = Math.max(...dailyTrendData.map((d) => Math.max(d.expenses, d.cookie_revenue)), 1400);
+  const maxVal = dailyTrendData.length > 0
+    ? Math.max(...dailyTrendData.map((d) => Math.max(d.expenses, d.cookie_revenue)), 100)
+    : 100;
 
   return (
     <div>
@@ -518,65 +512,81 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </div>
 
             {/* Interactive Dynamic Bar Chart with hover details */}
-            <div className="chart-container">
-              {dailyTrendData.map((item, idx) => {
-                const revHeight = Math.min(100, Math.max(14, (item.cookie_revenue / maxVal) * 100));
-                const expHeight = Math.min(100, Math.max(14, (item.expenses / maxVal) * 100));
-                const isHovered = hoveredBar === idx;
+            {dailyTrendData.length === 0 ? (
+              <div style={{ padding: '2.5rem 1.5rem', textAlign: 'center', background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-inner)', border: '1px dashed var(--border-subtle)' }}>
+                <p style={{ margin: '0 0 0.75rem 0', fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                  Aún no hay ventas ni gastos registrados
+                </p>
+                <p style={{ margin: '0 0 1rem 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  Registra tu primera venta de mostrador o gasto para ver la comparativa real por jornada.
+                </p>
+                <Button variant="amber" icon={<ShoppingBag size={14} />} onClick={onOpenNewSale}>
+                  Registrar Primera Venta
+                </Button>
+              </div>
+            ) : (
+              <>
+                <div className="chart-container">
+                  {dailyTrendData.map((item, idx) => {
+                    const revHeight = Math.min(100, Math.max(14, (item.cookie_revenue / maxVal) * 100));
+                    const expHeight = Math.min(100, Math.max(14, (item.expenses / maxVal) * 100));
+                    const isHovered = hoveredBar === idx;
 
-                return (
-                  <div
-                    key={idx}
-                    className="chart-bar-col"
-                    onMouseEnter={() => setHoveredBar(idx)}
-                    onMouseLeave={() => setHoveredBar(null)}
-                  >
-                    {isHovered && (
-                      <div className="chart-tooltip-bubble">
-                        <div style={{ color: 'var(--accent-emerald-light)', fontWeight: 800 }}>
-                          Ventas: ${item.cookie_revenue.toFixed(2)} MXN
+                    return (
+                      <div
+                        key={idx}
+                        className="chart-bar-col"
+                        onMouseEnter={() => setHoveredBar(idx)}
+                        onMouseLeave={() => setHoveredBar(null)}
+                      >
+                        {isHovered && (
+                          <div className="chart-tooltip-bubble">
+                            <div style={{ color: 'var(--accent-emerald-light)', fontWeight: 800 }}>
+                              Ventas: ${item.cookie_revenue.toFixed(2)} MXN
+                            </div>
+                            <div style={{ color: 'var(--accent-rose-light)', fontWeight: 700 }}>
+                              Gastos: ${item.expenses.toFixed(2)} MXN
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="chart-bars-wrap">
+                          <div
+                            className="chart-bar-single chart-bar-expense"
+                            style={{
+                              height: `${expHeight}%`,
+                              opacity: isHovered ? 1 : 0.85
+                            }}
+                          />
+                          <div
+                            className="chart-bar-single chart-bar-revenue"
+                            style={{
+                              height: `${revHeight}%`,
+                              opacity: isHovered ? 1 : 0.85
+                            }}
+                          />
                         </div>
-                        <div style={{ color: 'var(--accent-rose-light)', fontWeight: 700 }}>
-                          Gastos: ${item.expenses.toFixed(2)} MXN
-                        </div>
+                        <span className="chart-day-label">
+                          {item.date.includes('-') ? item.date.slice(5) : item.date}
+                        </span>
                       </div>
-                    )}
+                    );
+                  })}
+                </div>
 
-                    <div className="chart-bars-wrap">
-                      <div
-                        className="chart-bar-single chart-bar-expense"
-                        style={{
-                          height: `${expHeight}%`,
-                          opacity: isHovered ? 1 : 0.85
-                        }}
-                      />
-                      <div
-                        className="chart-bar-single chart-bar-revenue"
-                        style={{
-                          height: `${revHeight}%`,
-                          opacity: isHovered ? 1 : 0.85
-                        }}
-                      />
-                    </div>
-                    <span className="chart-day-label">
-                      {item.date.includes('-') ? item.date.slice(5) : item.date}
-                    </span>
+                {/* Chart Legend */}
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '2.5rem', marginTop: '1.5rem', fontSize: '0.8rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'var(--accent-emerald)', boxShadow: '0 0 8px var(--accent-emerald)' }} />
+                    <span style={{ color: 'var(--text-main)', fontWeight: 700 }}>Ventas Productos</span>
                   </div>
-                );
-              })}
-            </div>
-
-            {/* Chart Legend */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '2.5rem', marginTop: '1.5rem', fontSize: '0.8rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'var(--accent-emerald)', boxShadow: '0 0 8px var(--accent-emerald)' }} />
-                <span style={{ color: 'var(--text-main)', fontWeight: 700 }}>Ventas Productos</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'var(--accent-rose)', boxShadow: '0 0 8px var(--accent-rose)' }} />
-                <span style={{ color: 'var(--text-main)', fontWeight: 700 }}>Gastos Registrados</span>
-              </div>
-            </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'var(--accent-rose)', boxShadow: '0 0 8px var(--accent-rose)' }} />
+                    <span style={{ color: 'var(--text-main)', fontWeight: 700 }}>Gastos Registrados</span>
+                  </div>
+                </div>
+              </>
+            )}
           </Card>
         </div>
 

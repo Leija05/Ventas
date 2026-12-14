@@ -120,6 +120,22 @@ def extract_code(text: str) -> str | None:
     return found.group(0) if found else None
 
 
+def extract_order_from_whatsapp(text: str) -> dict:
+    """Extrae cliente, plan y código si el vendedor pega la ficha recibida por WhatsApp."""
+    result: dict = {"codigo": extract_code(text)}
+    m_biz = re.search(r"Negocio:\s*(.+)", text, re.IGNORECASE)
+    if m_biz:
+        result["cliente"] = m_biz.group(1).strip()[:60]
+    m_plan = re.search(r"Plan:\s*(.+)", text, re.IGNORECASE)
+    if m_plan:
+        p_txt = m_plan.group(1).lower()
+        for key in ("demo", "trimestral", "semestral", "anual", "permanente"):
+            if key in p_txt:
+                result["plan"] = key
+                break
+    return result
+
+
 # ================================================================== llaves
 
 def load_private() -> Ed25519PrivateKey:
@@ -665,11 +681,18 @@ def _build_app(tk, tkfont, messagebox, ttk):
                 text = self.root.clipboard_get()
             except tk.TclError:
                 text = ""
-            found = extract_code(text)
-            if found:
-                self.codigo.set(found)
+            parsed = extract_order_from_whatsapp(text)
+            if parsed.get("codigo") or parsed.get("cliente"):
+                if parsed.get("cliente"):
+                    self.cliente.set(parsed["cliente"])
+                if parsed.get("plan") and parsed["plan"] in PLANS:
+                    self.plans.set(parsed["plan"])
+                if parsed.get("codigo"):
+                    self.codigo.set(parsed["codigo"])
+                else:
+                    messagebox.showinfo("Ficha detectada", "Se cargó el cliente y el plan. Falta el código de instalación.")
             else:
-                messagebox.showinfo("Pegar código", "El portapapeles no contiene un código de instalación (formato 1A2B-3C4D-5E6F-7A8B).")
+                messagebox.showinfo("Pegar código", "El portapapeles no contiene un código de instalación (formato 1A2B-3C4D-5E6F-7A8B) ni una ficha de solicitud.")
 
         def _on_return(self, _e):
             if "disabled" not in self.generate_btn.state() and self.root.focus_get() is not self.search_entry:
