@@ -18,7 +18,7 @@ export const APP_CONFIG = {
   // URL del servidor backend FastAPI (lee .env VITE_API_URL o usa localhost:8000 por defecto)
   API_BASE_URL: ((import.meta as any).env?.VITE_API_URL
     ? `${String((import.meta as any).env.VITE_API_URL).replace(/\/+$/, '')}/api`
-    : 'http://localhost:8000/api'),
+    : 'https://ventas-backend-1bql.onrender.com/api'),
 
   // Desactivado a petición del usuario: trabajar exclusivamente con base de datos real
   ALLOW_RUNTIME_TOGGLE: false,

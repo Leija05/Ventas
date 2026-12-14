@@ -13,38 +13,14 @@ import {
   Promotion,
   PromoCalculationRequest,
   PromoCalculationResult,
-  DailySummary,
-  AuthUser,
-  AuthStatus,
-  PosCheckoutPayload,
-  SaleTicket,
-  CashShift
+  DailySummary
 } from "../lib/types";
 import { APP_CONFIG, isMockDataEnabled, setMockDataEnabled } from "../config/appConfig";
 import { mockRepository } from "./mockData";
 
-const AUTH_TOKEN_KEY = "mipuesto_auth_token";
-
 class ApiService {
   private static get apiBase(): string {
     return APP_CONFIG.API_BASE_URL;
-  }
-
-  public static getAuthToken(): string | null {
-    try {
-      return localStorage.getItem(AUTH_TOKEN_KEY);
-    } catch {
-      return null;
-    }
-  }
-
-  public static setAuthToken(token: string | null): void {
-    try {
-      if (token) localStorage.setItem(AUTH_TOKEN_KEY, token);
-      else localStorage.removeItem(AUTH_TOKEN_KEY);
-    } catch {
-      /* sin localStorage */
-    }
   }
 
   // --- MOCK MODE DETECTION & CONTROL ---
@@ -65,11 +41,9 @@ class ApiService {
   // --- HTTP REQUEST HELPER FOR REAL BACKEND ---
   private static async request<T>(endpoint: string, options?: RequestInit): Promise<T> {
     try {
-      const token = this.getAuthToken();
       const response = await fetch(`${this.apiBase}${endpoint}`, {
         headers: {
           "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...(options?.headers || {})
         },
         ...options
@@ -171,10 +145,8 @@ class ApiService {
     const formData = new FormData();
     formData.append("file", file);
 
-    const token = this.getAuthToken();
     const res = await fetch(`${this.apiBase}/scanner/upload`, {
       method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       body: formData
     });
 
@@ -491,105 +463,6 @@ class ApiService {
   static getDailySummaryPdfUrl(date?: string): string {
     const query = date ? `?date=${encodeURIComponent(date)}` : '';
     return `${this.apiBase}/analytics/daily-summary/pdf${query}`;
-  }
-
-  // --- AUTENTICACIÓN Y ROLES ---
-  static async getAuthStatus(): Promise<AuthStatus> {
-    return this.request<AuthStatus>("/auth/status");
-  }
-
-  static async setupAdmin(payload: {
-    username: string;
-    password: string;
-    full_name: string;
-    pin?: string;
-    business_name?: string;
-    business_slogan?: string;
-    business_phone?: string;
-    business_mode?: string;
-    currency?: string;
-    country_code?: string;
-  }): Promise<{ access_token: string; user: AuthUser }> {
-    return this.request<{ access_token: string; user: AuthUser }>("/auth/setup", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-  }
-
-  static async login(username: string, password: string): Promise<{ access_token: string; user: AuthUser }> {
-    return this.request<{ access_token: string; user: AuthUser }>("/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ username, password }),
-    });
-  }
-
-  static async pinLogin(pin: string): Promise<{ access_token: string; user: AuthUser }> {
-    return this.request<{ access_token: string; user: AuthUser }>("/auth/pin-login", {
-      method: "POST",
-      body: JSON.stringify({ pin }),
-    });
-  }
-
-  static async getMe(): Promise<AuthUser> {
-    return this.request<AuthUser>("/auth/me");
-  }
-
-  static async listUsers(): Promise<AuthUser[]> {
-    return this.request<AuthUser[]>("/auth/users");
-  }
-
-  static async createUser(payload: {
-    username: string;
-    password: string;
-    full_name: string;
-    role: string;
-    pin?: string;
-  }): Promise<AuthUser> {
-    return this.request<AuthUser>("/auth/users", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-  }
-
-  static async deleteUser(userId: number): Promise<void> {
-    await this.request(`/auth/users/${userId}`, { method: "DELETE" });
-  }
-
-  // --- POS MULTI-PRODUCTO Y CORTE DE CAJA ---
-  static async posCheckout(payload: PosCheckoutPayload): Promise<SaleTicket> {
-    return this.request<SaleTicket>("/pos/checkout", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-  }
-
-  static async getCurrentShift(): Promise<{ shift: CashShift | null }> {
-    return this.request<{ shift: CashShift | null }>("/pos/shifts/current");
-  }
-
-  static async listShifts(limit = 15): Promise<CashShift[]> {
-    return this.request<CashShift[]>(`/pos/shifts?limit=${limit}`);
-  }
-
-  static async openShift(opening_cash: number, notes = ""): Promise<CashShift> {
-    return this.request<CashShift>("/pos/shifts/open", {
-      method: "POST",
-      body: JSON.stringify({ opening_cash, notes }),
-    });
-  }
-
-  static async addShiftMovement(type: "in" | "out", amount: number, reason: string): Promise<CashShift> {
-    return this.request<CashShift>("/pos/shifts/movement", {
-      method: "POST",
-      body: JSON.stringify({ type, amount, reason }),
-    });
-  }
-
-  static async closeShift(counted_cash: number, notes = ""): Promise<CashShift> {
-    return this.request<CashShift>("/pos/shifts/close", {
-      method: "POST",
-      body: JSON.stringify({ counted_cash, notes }),
-    });
   }
 }
 

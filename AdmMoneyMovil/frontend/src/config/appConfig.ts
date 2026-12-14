@@ -20,8 +20,8 @@ export const APP_CONFIG = {
   GITHUB_REPO: 'Ventas',
   GITHUB_RELEASES_URL: 'https://api.github.com/repos/Leija05/Ventas/releases/latest',
 
-  // Host por defecto del backend FastAPI (lee .env EXPO_PUBLIC_API_URL o usa localhost:8000)
-  DEFAULT_API_HOST: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000',
+  // Host por defecto del backend FastAPI (lee .env EXPO_PUBLIC_API_URL o usa el backend de Render por defecto)
+  DEFAULT_API_HOST: process.env.EXPO_PUBLIC_API_URL || 'https://ventas-backend-1bql.onrender.com',
 
   // =====================================================================
   // MENSAJE PERSONALIZABLE:

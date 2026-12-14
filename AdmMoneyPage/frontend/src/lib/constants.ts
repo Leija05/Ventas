@@ -14,4 +14,4 @@ export const PAYMENT_METHODS = [
   "Transferencia"
 ];
 
-export const DEFAULT_API_BASE_URL = "http://localhost:8000";
+export const DEFAULT_API_BASE_URL = "https://ventas-backend-1bql.onrender.com";

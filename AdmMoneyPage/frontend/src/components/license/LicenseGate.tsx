@@ -1,125 +1,174 @@
-import React, { useState } from 'react';
-import { KeyRound, Copy, Check, Sparkles, ArrowRight } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowLeft, KeyRound, Copy, Check, ShieldCheck, Zap, WifiOff, RefreshCw, AlertCircle, Loader2, ArrowRight, Store, Receipt, BarChart3, Lock } from 'lucide-react';
 import { useBusiness } from '../../context/BusinessContext';
-import { Button } from '../ui/Button';
+import { Landing } from './Landing';
+import './license.css';
 
-/** Muestra la pantalla de activación hasta que el sistema tenga un token válido. */
-export const LicenseGate: React.FC<{ children: React.ReactNode; onOpenSalesLanding?: () => void }> = ({
-  children,
-  onOpenSalesLanding,
-}) => {
-  const { license, licenseError, activate, reload } = useBusiness();
+const WORDS = ['arrancar.', 'vender más.', 'crecer.', 'cobrar fácil.'];
+const FEATURES = [
+  { icon: Receipt, title: 'Ventas rápidas', text: 'Cobra y emite tickets en segundos.' },
+  { icon: BarChart3, title: 'Reportes claros', text: 'Sabe cuánto ganas cada día.' },
+  { icon: Store, title: 'Tu negocio', text: 'Con tu nombre, logo y productos.' },
+];
+
+/** Pantalla de activación: se muestra hasta que el sistema tenga una licencia válida. */
+export const LicenseGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { business, license, licenseError, activate, reload } = useBusiness();
+  const reduce = useReducedMotion();
   const [token, setToken] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);
+  const [shake, setShake] = useState(0);
+  const [view, setView] = useState<'landing' | 'activate'>('landing');
+  const [wi, setWi] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
-  if (license?.active) return <>{children}</>;
+  const sparks = useMemo(() => Array.from({ length: 14 }, (_, i) => ({
+    left: `${(i * 73) % 100}%`, top: `${40 + ((i * 37) % 55)}%`, delay: `${(i * 0.7) % 6}s`, dur: `${5 + (i % 5)}s`,
+  })), []);
 
-  const card: React.CSSProperties = {
-    maxWidth: 480,
-    width: '100%',
-    padding: '2rem',
-    borderRadius: 20,
-    background: 'var(--bg-card, #fff)',
-    border: '1px solid var(--border-subtle, #e5e7eb)',
-    boxShadow: '0 20px 40px rgba(0,0,0,0.08)',
-    color: 'var(--text-main, #111)',
-  };
+  useEffect(() => {
+    if (!celebrate) return;
+    const t = setTimeout(() => setCelebrate(false), 1500);
+    return () => clearTimeout(t);
+  }, [celebrate]);
+
+  useEffect(() => { const t = setInterval(() => setWi((n) => (n + 1) % WORDS.length), 2600); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    let n = 0; const t = setInterval(() => { n = (n + 1) % 6; setTotal([0, 45, 90, 135, 205, 260][n]); }, 1400);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    if (license && !license.active && license.message && license.message !== 'Falta activar el sistema.') setView('activate');
+  }, [license]);
+
+  if (license?.active && !celebrate) return <>{children}</>;
+  if (view === 'landing' && !celebrate) return <Landing name={business.name} logo={business.logo} onActivate={() => { setView('activate'); window.scrollTo(0, 0); }} />;
 
   const submit = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      await activate(token.trim());
-    } catch (e: any) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
+    if (busy || token.trim().length < 10) return;
+    setBusy(true); setError('');
+    try { setCelebrate(true); await activate(token.trim()); }
+    catch (e: any) { setCelebrate(false); setError(e.message || 'No se pudo activar.'); setShake((n) => n + 1); }
+    finally { setBusy(false); }
   };
 
   const copy = async () => {
     if (!license) return;
-    try {
-      await navigator.clipboard.writeText(license.install_code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      /* sin portapapeles */
-    }
+    try { await navigator.clipboard.writeText(license.install_code); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* sin portapapeles */ }
   };
 
+  const msg = error || (license && license.message && license.message !== 'Falta activar el sistema.' ? license.message : '');
+  const item = (i: number) => reduce ? {} : { initial: { opacity: 0, y: 22 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.1 + i * 0.1, duration: 0.6, ease: [0.22, 1, 0.36, 1] as const } };
+
   return (
-    <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.25rem', background: 'var(--bg-primary, #f8fafc)' }}>
-      <div style={card}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-          <KeyRound size={24} />
-          <h1 style={{ fontSize: '1.35rem', margin: 0 }}>Activa tu sistema</h1>
+    <div className="lg-root">
+      <div className="lg-grid" /><div className="lg-blob a" /><div className="lg-blob b" /><div className="lg-blob c" />
+      {sparks.map((s, i) => <span key={i} className="lg-spark" style={{ left: s.left, top: s.top, animationDelay: s.delay, animationDuration: s.dur }} />)}
+
+      <button className="lg-back" onClick={() => setView('landing')}><ArrowLeft size={16} /> Volver al inicio</button>
+      <div className="lg-wrap">
+        <div className="lg-hero">
+          <motion.div className="lg-brand" {...item(0)}>
+            <span className="lg-logo">
+              {business.logo ? <img src={business.logo} alt="" /> : <Store size={24} color="#fff" />}
+            </span>
+            <span style={{ fontSize: '1.15rem' }}>{business.name}</span>
+          </motion.div>
+          <motion.div className="lg-pill" {...item(1)}><span className="lg-dot" /> Licencia pendiente de activación</motion.div>
+          <motion.h1 className="lg-h1" {...item(2)}>Tu punto de venta,<br /><span className="lg-grad">listo para </span>
+            <span className="lg-word"><AnimatePresence mode="wait"><motion.span key={wi} className="lg-grad" initial={{ y: 28, opacity: 0, filter: 'blur(6px)' }} animate={{ y: 0, opacity: 1, filter: 'blur(0px)' }} exit={{ y: -28, opacity: 0, filter: 'blur(6px)' }} transition={{ duration: 0.4 }}>{WORDS[wi]}</motion.span></AnimatePresence></span></motion.h1>
+          <motion.p className="lg-sub" {...item(3)}>Activa tu licencia en dos pasos y empieza a vender, controlar tu inventario y ver tus ganancias desde hoy.</motion.p>
+          <motion.div className="lg-ticket" {...item(3)} animate={reduce ? { opacity: 1, y: 0 } : { opacity: 1, y: [0, -10, 0], rotate: [-2, 1, -2] }} transition={{ opacity: { duration: 0.6, delay: 0.4 }, y: { duration: 6, repeat: Infinity, ease: 'easeInOut' }, rotate: { duration: 6, repeat: Infinity, ease: 'easeInOut' } }}>
+            <div className="lg-tk-h"><Receipt size={14} /> Ticket #0042</div>
+            <div className="lg-tk-r"><span>2 × Burrito</span><span>$90</span></div>
+            <div className="lg-tk-r"><span>1 × Refresco</span><span>$25</span></div>
+            <div className="lg-tk-t"><span>Total</span><motion.b key={total} initial={{ scale: 1.3, color: '#4ade80' }} animate={{ scale: 1, color: '#fff' }}>${total}</motion.b></div>
+          </motion.div>
+          <div className="lg-feats">
+            {FEATURES.map((f, i) => (
+              <motion.div className="lg-feat" key={f.title} {...item(4 + i)}>
+                <f.icon size={20} /><b>{f.title}</b>{f.text}
+              </motion.div>
+            ))}
+          </div>
         </div>
 
-        {licenseError || !license ? (
-          <>
-            <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-              No se pudo conectar con el servidor. Revisa tu conexión o explora la presentación del producto.
-            </p>
-            <Button onClick={reload}>Reintentar</Button>
-          </>
-        ) : (
-          <>
-            <p style={{ fontSize: '0.9rem', opacity: 0.8 }}>
-              1. Envía este código de instalación a tu proveedor.<br />
-              2. Pega aquí el token de activación que te entregue.
-            </p>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '0.75rem 1rem', borderRadius: 12, border: '1px dashed var(--border-subtle, #cbd5e1)', margin: '1rem 0' }}>
-              <code style={{ fontSize: '1.05rem', fontWeight: 700, letterSpacing: 1 }}>{license.install_code}</code>
-              <button onClick={copy} aria-label="Copiar código" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}>
-                {copied ? <Check size={18} /> : <Copy size={18} />}
-              </button>
-            </div>
-            <textarea
-              className="textarea"
-              rows={4}
-              placeholder="Pega aquí tu token (MP1.…)"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              style={{ width: '100%', fontFamily: 'monospace', fontSize: '0.8rem' }}
-            />
-            {(error || (license.message && license.message !== 'Falta activar el sistema.')) && (
-              <p style={{ color: '#DC2626', fontSize: '0.85rem' }}>{error || license.message}</p>
-            )}
-            <Button onClick={submit} disabled={busy || token.trim().length < 10} style={{ width: '100%', marginTop: 8 }}>
-              {busy ? 'Activando…' : 'Activar'}
-            </Button>
-          </>
-        )}
+        <div onMouseMove={(e) => { if (reduce) return; const r = e.currentTarget.getBoundingClientRect(); setTilt({ x: ((e.clientX - r.left) / r.width - 0.5) * 6, y: ((e.clientY - r.top) / r.height - 0.5) * -6 }); }}
+          onMouseLeave={() => setTilt({ x: 0, y: 0 })}
+          style={{ transform: `perspective(900px) rotateY(${tilt.x}deg) rotateX(${tilt.y}deg)`, transition: 'transform .2s ease-out' }}>
+        <motion.div
+          className="lg-card"
+          initial={reduce ? false : { opacity: 0, y: 40, scale: 0.96 }}
+          animate={shake && !reduce ? { opacity: 1, y: 0, scale: 1, x: [0, -10, 10, -8, 8, 0] } : { opacity: 1, y: 0, scale: 1, x: 0 }}
+          key={shake}
+          transition={{ duration: shake ? 0.45 : 0.7, delay: shake ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <AnimatePresence mode="wait">
+            {celebrate ? (
+              <motion.div key="ok" className="lg-success" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
+                <svg className="lg-ring" viewBox="0 0 100 100" fill="none" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="50" cy="50" r="46" stroke="#4ade80" transform="rotate(-90 50 50)" />
+                  <path d="M30 52 L44 66 L71 36" stroke="#4ade80" />
+                </svg>
+                <h2>{busy ? 'Verificando licencia…' : '¡Sistema activado!'}</h2>
+                <p>{busy ? 'Un momento por favor.' : 'Preparando tu punto de venta…'}</p>
+              </motion.div>
+            ) : (
+              <motion.div key="form" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -10 }}>
+                <div className="lg-key"><KeyRound size={28} color="#fff" /></div>
+                <h2>Activa tu sistema</h2>
+                <p>Necesitamos validar tu licencia para desbloquear el punto de venta.</p>
 
-        {onOpenSalesLanding && (
-          <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid var(--border-subtle, #e5e7eb)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <Sparkles size={14} /> ¿Aún no tienes licencia?
-            </span>
-            <button
-              type="button"
-              onClick={onOpenSalesLanding}
-              style={{
-                background: 'var(--bg-tertiary, #f1f5f9)',
-                border: '1px solid var(--border-subtle, #cbd5e1)',
-                borderRadius: 8,
-                padding: '0.45rem 0.85rem',
-                fontSize: '0.8rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                color: 'var(--text-main, #0f172a)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-              }}
-            >
-              Ver beneficios y planes <ArrowRight size={14} />
-            </button>
-          </div>
-        )}
+                {licenseError ? (
+                  <>
+                    <div className="lg-err" role="alert"><WifiOff size={18} /><span>No se pudo conectar con el servidor. Revisa tu conexión (el servidor gratuito puede tardar ~1 minuto en despertar) e intenta de nuevo.</span></div>
+                    <button className="lg-btn" onClick={reload}><RefreshCw size={18} /> Reintentar</button>
+                  </>
+                ) : !license ? (
+                  <>
+                    <div className="lg-step"><span className="lg-num">1</span> Conectando…</div>
+                    <div className="lg-skel" /><div className="lg-skel" style={{ marginTop: 12, height: 96 }} />
+                  </>
+                ) : (
+                  <>
+                    <div className="lg-step"><span className="lg-num">1</span> Envía este código a tu proveedor</div>
+                    <div className="lg-code">
+                      <code>{license.install_code}</code>
+                      <button className="lg-icon-btn" onClick={copy} aria-label="Copiar código de instalación">
+                        {copied ? <><Check size={15} /> Copiado</> : <><Copy size={15} /> Copiar</>}
+                      </button>
+                    </div>
+
+                    <div className="lg-step"><span className="lg-num">2</span> Pega tu token de activación</div>
+                    <textarea
+                      className="lg-ta" rows={4} spellCheck={false} placeholder="MP1.…"
+                      value={token} onChange={(e) => setToken(e.target.value)}
+                      onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') submit(); }}
+                    />
+                    <AnimatePresence>
+                      {msg && (
+                        <motion.div className="lg-err" role="alert" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+                          <AlertCircle size={17} /><span>{msg}</span>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                    <button className="lg-btn" onClick={submit} disabled={busy || token.trim().length < 10}>
+                      {busy ? <><Loader2 size={18} className="lg-spin" /> Activando…</> : <><Zap size={18} /> Activar ahora <ArrowRight size={18} /></>}
+                    </button>
+                    <div className="lg-foot"><Lock size={13} /> Licencia firmada digitalmente <ShieldCheck size={13} /> Solo funciona en este equipo</div>
+                  </>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+        </div>
       </div>
     </div>
   );

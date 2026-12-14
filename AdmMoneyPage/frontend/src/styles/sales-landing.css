@@ -3,15 +3,834 @@
    Minimalist Editorial + Single Cobalt Accent (#2563EB)
    ========================================================================== */
 
+/* Design dials: VARIANCE 7 / MOTION 6 / DENSITY 4 */
+
+:sroot {
+  --variant-variance: 7;
+  --variant-motion: 6;
+  --variant-density: 4;
+}
+
+/* Root theme vars */
 .sales-root {
   --sl-accent: #2563EB;
   --sl-accent-hover: #1D4ED8;
   --sl-accent-soft: rgba(37, 99, 235, 0.08);
   --sl-accent-border: rgba(37, 99, 235, 0.25);
+  --bg-primary: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --bg-tertiary: #F1F5F9;
+  --text-main: #1E293B;
+  --text-muted: #64748B;
+  --border-subtle: #CBD5E1;
+  --border-highlight: #94A3B8;
+  --font-display: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
   min-height: 100dvh;
   background: var(--bg-primary);
   color: var(--text-main);
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Reduced motion fallback */
+@media (prefers-reduced-motion: reduce) {
+  .sales-root {
+    --variant-motion: 1;
+  }
+}
+
+/* Entrance keyframes */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.8; }
+}
+
+/* Reduced motion safe animations */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes fadeUp {
+    from { opacity: 1; transform: none; }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes float {
+    from { transform: translateY(0); }
+    to { transform: translateY(0); }
+  }
+}
+
+/* ==========================================================================
+   Nav
+   ========================================================================== */
+
+.sales-nav-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: var(--bg-glass, rgba(255, 255, 255, 0.8));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background 0.2s ease;
+}
+
+.sales-nav-wrap.sales-nav-scrolled {
+  background: var(--bg-card);
+  box-shadow: 0 1px 12px rgba(0, 0, 0, 0.04);
+}
+
+.sales-nav {
+  max-width: 1240px;
+  height: 68px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sales-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.sales-brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--sl-accent);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+/* Nav links */
+.sales-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.sales-nav-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  position: relative;
+  transition: color 0.15s ease;
+}
+
+.sales-nav-link::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: var(--sl-accent);
+  transition: width 0.15s ease;
+}
+
+.sales-nav-link:hover {
+  color: var(--text-main);
+}
+
+.sales-nav-link:hover::after {
+  width: 100%;
+}
+
+.sales-nav-link.active {
+  color: var(--sl-accent);
+}
+
+.sales-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Hero Section
+   ========================================================================== */
+
+.sales-hero {
+  padding: 2rem 0 3rem;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 3rem;
+  align-items: center;
+  overflow: hidden;
+}
+
+.sales-hero-image {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sales-hero-image::before {
+  content: '';
+  position: absolute;
+  inset: -4rem;
+  background: radial-gradient(circle at 30% 20%, rgba(37, 99, 235, 0.15) 0%, transparent 50%),
+              radial-gradient(circle at 70% 80%, rgba(37, 99, 235, 0.1) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sales-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--sl-accent);
+  background: var(--sl-accent-soft);
+  border: 1px solid var(--sl-accent-border);
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  margin-bottom: 1.15rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+}
+
+/* Hero heading discipline: max 2 lines, subtext max 20 words */
+.sales-h1 {
+  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(2.25rem, 3.5vw, 3.15rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  margin: 0 0 1rem 0;
+  color: var(--text-main);
+  /* Ensure fits in 2 lines max on desktop */
+  max-width: 48ch;
+}
+
+.sales-h1 span { font-weight: 600; }
+
+.sales-hero-sub {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  max-width: 48ch;
+  margin: 0 0 1.5rem 0;
+}
+
+.sales-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+}
+
+/* Primary CTA */
+.sales-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.5rem;
+  border-radius: 12px;
+  background: var(--sl-accent);
+  color: #FFFFFF;
+  border: 1px solid var(--sl-accent);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background 0.15s ease, transform 0.12s ease, box-shadow 0.12s ease;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+}
+
+.sales-btn-primary:hover {
+  background: var(--sl-accent-hover);
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+  transform: translateY(-1px);
+}
+
+.sales-btn-primary:active {
+  transform: scale(0.98) translateY(1px);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+}
+
+.sales-btn-primary:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
+}
+
+/* Secondary CTA */
+.sales-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.25rem;
+  border-radius: 12px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease, box-shadow 0.12s ease;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.04);
+}
+
+.sales-btn-secondary:hover {
+  background: var(--bg-tertiary);
+  border-color: var(--border-highlight);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
+}
+
+.sales-btn-secondary:active {
+  transform: scale(0.98) translateY(1px);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.sales-btn-secondary:focus-visible {
+  outline: 2px solid var(--sl-accent);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Interactive Mini-POS Simulator Card
+   ========================================================================== */
+
+.sales-sim-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+  animation: fadeUp 0.6s ease-out both;
+}
+
+.sales-sim-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-tertiary);
+}
+
+.sales-sim-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.sales-sim-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--border-highlight);
+  animation: pulse-subtle 2s ease-in-out infinite;
+}
+
+.sales-sim-dots span:first-child { animation-delay: 0s; }
+.sales-sim-dots span:last-child { animation-delay: 0.5s; }
+
+.sales-sim-body {
+  padding: 1.15rem;
+  display: grid;
+  gap: 0.95rem;
+}
+
+/* Sim items */
+.sales-sim-item {
+  padding: 0.65rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.1s ease, background 0.15s ease;
+}
+
+.sales-sim-item.selected {
+  border-color: var(--sl-accent);
+  background: var(--sl-accent-soft);
+}
+
+.sales-sim-item:active {
+  transform: scale(0.98);
+}
+
+.sales-sim-item:hover:not(.selected) {
+  border-color: var(--border-highlight);
+  background: var(--bg-tertiary);
+}
+
+/* Sim metrics */
+.sales-sim-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+  padding: 0.85rem;
+  border-radius: 12px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-subtle);
+}
+
+/* ==========================================================================
+   Sections
+   ========================================================================== */
+
+.sales-section {
+  padding: 5rem 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sales-section:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.sales-section-head {
+  max-width: 62ch;
+  margin-bottom: 2.25rem;
+}
+
+.sales-h2 {
+  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(1.65rem, 2.8vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  margin: 0 0 0.65rem 0;
+  color: var(--text-main);
+}
+
+/* Section subtitle - avoid generic "eyebrow" overuse */
+.section-subtitle {
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin: 0 0 1.5rem 0;
+}
+
+/* ==========================================================================
+   Mode Tabs
+   ========================================================================== */
+
+.sales-mode-tabs {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+/* Only ONE eyebrow per 3 sections - hero counts as 1 */
+.sales-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.05rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.sales-mode-tab::after {
+  content: '';
+  position: absolute;
+  bottom: -3px;
+  left: 50%;
+  width: 0;
+  height: 2px;
+  background: var(--sl-accent);
+  transition: all 0.15s ease;
+  transform: translateX(-50%);
+}
+
+.sales-mode-tab:hover::after {
+  width: calc(100% - 0.5rem);
+}
+
+.sales-mode-tab.active {
+  border-color: var(--sl-accent);
+  background: var(--sl-accent-soft);
+  color: var(--sl-accent);
+}
+
+.sales-mode-tab.active::after {
+  width: 100%;
+}
+
+/* ==========================================================================
+   Mode Panel
+   ========================================================================== */
+
+.sales-mode-panel {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 1.5rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 1.75rem;
+  animation: fadeUp 0.6s ease-out both 0.1s both;
+}
+
+/* ==========================================================================
+   Bento Benefits Grid
+   ========================================================================== */
+
+.sales-bento {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.15rem;
+}
+
+/* Bento visual variation: tinted cards get subtle gradients, span-2/3 get images */
+/* Only 2 consecutive image+text splits max - vary composition */
+
+.sales-bento-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.15s ease;
+  animation: fadeUp 0.6s ease-out both;
+}
+
+.sales-bento-card:hover {
+  border-color: var(--border-highlight);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.06);
+}
+
+/* Visual variation: tinted cards with gradient background */
+.sales-bento-card.tinted {
+  background: var(--bg-tertiary);
+}
+
+/* accent-surface gets a soft blue tint */
+.sales-bento-card.accent-surface {
+  background: var(--sl-accent-soft);
+  border-color: var(--sl-accent-border);
+}
+
+/* span-2 and span-3 */
+.sales-bento-card.span-2 {
+  grid-column: span 2;
+}
+
+.sales-bento-card.span-3 {
+  grid-column: span 3;
+  flex-direction: row;
+  align-items: center;
+}
+
+/* Card content */
+.sales-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-subtle);
+  color: var(--sl-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-bottom: 0.75rem;
+  /* Stagger entrance */
+  animation: fadeIn 0.4s ease-out both;
+}
+
+.sales-icon-box .lucide {
+  width: 20px;
+  height: 20px;
+}
+
+/* Card title and text */
+.sales-card-title {
+  font-size: 1.08rem;
+  font-weight: 800;
+  margin: 0 0 0.45rem 0;
+  color: var(--text-main);
+}
+
+.sales-card-text {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* ==========================================================================
+   Comparison Grid
+   ========================================================================== */
+
+.sales-compare-wrap {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.sales-compare-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1rem;
+  padding: 1rem 1.35rem;
+  border-bottom: 1px solid var(--border-subtle);
+  align-items: center;
+  font-size: 0.88rem;
+  transition: background 0.15s ease;
+}
+
+.sales-compare-row:last-child {
+  border-bottom: none;
+}
+
+.sales-compare-row.header {
+  background: var(--bg-tertiary);
+  font-weight: 800;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.sales-compare-row:hover:not(.header) {
+  background: var(--bg-tertiary);
+}
+
+/* ==========================================================================
+   Pricing Grid
+   ========================================================================== */
+
+.sales-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+.sales-plan-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.15s ease;
+}
+
+.sales-plan-card:hover {
+  border-color: var(--border-highlight);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.06);
+}
+
+.sales-plan-card.featured {
+  border: 1.5px solid var(--sl-accent);
+  box-shadow: 0 14px 35px rgba(37, 99, 235, 0.12);
+  /* Floating lift on featured */
+  position: relative;
+  z-index: 1;
+}
+
+/* Featured badge */
+.sales-plan-card.featured::before {
+  content: 'RECOMENDADO';
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: var(--sl-accent);
+  color: #FFFFFF;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.5rem;
+  border-radius: 10px;
+}
+
+/* ==========================================================================
+   FAQ Accordion
+   ========================================================================== */
+
+.sales-faq-item {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sales-faq-btn {
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 1.15rem 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  text-align: left;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.sales-faq-btn:hover {
+  color: var(--sl-accent);
+}
+
+.sales-faq-ans {
+  padding: 0 0 1.15rem 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  max-width: 72ch;
+}
+
+/* ==========================================================================
+   Reduced Motion & Dark Mode
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .sales-sim-dots span {
+    animation: none;
+  }
+  
+  .sales-bento-card,
+  .sales-plan-card,
+  .sales-sim-card,
+  .sales-mode-panel,
+  .sales-section-head > * {
+    animation: none !important;
+    transition: none !important;
+  }
+  
+  .sales-btn-primary,
+  .sales-btn-secondary {
+    transition: background 0.15s ease, transform 0.02s ease !important;
+  }
+  
+  .sales-compare-row {
+    transition: background 0.15s ease !important;
+  }
+}
+
+@media (max-width: 980px) {
+  .sales-hero,
+  .sales-mode-panel {
+    grid-template-columns: 1fr;
+  }
+  .sales-bento {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sales-bento-card.span-2,
+  .sales-bento-card.span-3 {
+    grid-column: span 2;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .sales-pricing-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .sales-nav-links {
+    display: none;
+  }
+  .sales-bento,
+  .sales-pricing-grid,
+  .sales-sim-items,
+  .sales-sim-metrics {
+    grid-template-columns: 1fr;
+  }
+  .sales-bento-card.span-2,
+  .sales-bento-card.span-3 {
+    grid-column: span 1;
+  }
+  .sales-compare-row {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+  .sales-section {
+    padding: 3rem 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .sales-h1 {
+    font-size: clamp(1.8rem, 5vw, 2.5rem);
+  }
+  .sales-h2 {
+    font-size: clamp(1.4rem, 4vw, 1.8rem);
+  }
 }
 
 .sales-nav-wrap {

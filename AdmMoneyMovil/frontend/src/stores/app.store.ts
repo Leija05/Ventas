@@ -15,7 +15,7 @@ import {
   DailySummary,
   DailySummaryProduct
 } from '../lib/types';
-import { MobileApiService, setApiHost, setMobileAuthToken, LicenseStatus, MobileAuthUser, MobileAuthStatus } from '../services/api';
+import { MobileApiService, setApiHost, LicenseStatus } from '../services/api';
 import { APP_CONFIG } from '../config/appConfig';
 import { checkAndSendOrderDeliveryNotification } from '../services/notificationService';
 import { triggerSaleCelebration } from './celebration.store';
@@ -115,17 +115,8 @@ interface AppState {
   businessLogo: string;
   license: LicenseStatus | null;
   licenseChecked: boolean;
-  authToken: string | null;
-  currentUser: MobileAuthUser | null;
-  authStatus: MobileAuthStatus | null;
-  authChecked: boolean;
   loadLicense: () => Promise<void>;
   activateLicense: (token: string) => Promise<void>;
-  loadAuth: () => Promise<void>;
-  setupAdmin: (payload: { username: string; password: string; full_name: string; pin?: string; business_name?: string }) => Promise<void>;
-  login: (username: string, password: string) => Promise<void>;
-  pinLogin: (pin: string) => Promise<void>;
-  logout: () => void;
   loadBusiness: () => Promise<void>;
   ticketFooterText: string;
   privacyMode: boolean;
@@ -237,83 +228,26 @@ export const useAppStore = create<AppState>()(
   businessLogo: '',
   license: null,
   licenseChecked: false,
-  authToken: null,
-  currentUser: null,
-  authStatus: null,
-  authChecked: false,
   ticketFooterText: '¡Gracias por tu compra, vuelve pronto!',
 
   loadLicense: async () => {
     try {
       const license = await MobileApiService.getLicenseStatus();
       set({ license, licenseChecked: true });
-      if (license.active) {
-        await get().loadBusiness();
-        await get().loadAuth();
-      } else {
-        set({ authChecked: true });
-      }
+      if (license.active) await get().loadBusiness();
     } catch {
-      set({ licenseChecked: true, authChecked: true });
+      set({ licenseChecked: true });
     }
   },
   activateLicense: async (token: string) => {
     const license = await MobileApiService.activateLicense(token);
     set({ license });
     await get().loadBusiness();
-    await get().loadAuth();
-  },
-  loadAuth: async () => {
-    try {
-      const status = await MobileApiService.getAuthStatus();
-      set({ authStatus: status });
-      const existingToken = get().authToken;
-      if (status.initialized && existingToken) {
-        setMobileAuthToken(existingToken);
-        try {
-          const me = await MobileApiService.getMe();
-          set({ currentUser: me, authChecked: true });
-          return;
-        } catch {
-          setMobileAuthToken(null);
-          set({ authToken: null, currentUser: null, authChecked: true });
-          return;
-        }
-      }
-      set({ currentUser: null, authChecked: true });
-    } catch {
-      set({ authChecked: true });
-    }
-  },
-  setupAdmin: async (payload) => {
-    const res = await MobileApiService.setupAdmin(payload);
-    setMobileAuthToken(res.access_token);
-    set({
-      authToken: res.access_token,
-      currentUser: res.user,
-      authStatus: { initialized: true, users_count: 1 },
-      authChecked: true,
-    });
-    await get().loadBusiness();
-  },
-  login: async (username, password) => {
-    const res = await MobileApiService.login(username, password);
-    setMobileAuthToken(res.access_token);
-    set({ authToken: res.access_token, currentUser: res.user, authChecked: true });
-  },
-  pinLogin: async (pin) => {
-    const res = await MobileApiService.pinLogin(pin);
-    setMobileAuthToken(res.access_token);
-    set({ authToken: res.access_token, currentUser: res.user, authChecked: true });
-  },
-  logout: () => {
-    setMobileAuthToken(null);
-    set({ authToken: null, currentUser: null });
   },
   loadBusiness: async () => {
     try {
       const b = await MobileApiService.getBusiness();
-      set({ businessName: b.name, businessSlogan: b.slogan, businessLogo: b.logo, currency: b.currency || 'MXN' });
+      set({ businessName: b.name, businessSlogan: b.slogan, businessLogo: b.logo });
     } catch {
       // se conserva lo último guardado en el teléfono
     }
@@ -805,7 +739,6 @@ export const useAppStore = create<AppState>()(
         autoCategorizeAi: state.autoCategorizeAi,
         scannedTickets: state.scannedTickets,
         backendUrl: state.backendUrl,
-        authToken: state.authToken,
         monthlyGoal: state.monthlyGoal,
         whatsappPhone1: state.whatsappPhone1,
         whatsappPhone2: state.whatsappPhone2,
@@ -814,12 +747,10 @@ export const useAppStore = create<AppState>()(
         defaultQrPhone: state.defaultQrPhone,
       }),
       onRehydrateStorage: () => (state) => {
-        if (state?.authToken) {
-          setMobileAuthToken(state.authToken);
-        }
-        const envUrl = process.env.EXPO_PUBLIC_API_URL;
-        if (Platform.OS === 'web' && envUrl) {
-          setApiHost(envUrl);
+        if (state?.backendUrl && /admmoney-backend/i.test(state.backendUrl)) {
+          // URL antigua guardada por la versión anterior: usar la actual.
+          state.backendUrl = APP_CONFIG.DEFAULT_API_HOST;
+          setApiHost(APP_CONFIG.DEFAULT_API_HOST);
         } else if (state?.backendUrl) {
           setApiHost(state.backendUrl);
         }

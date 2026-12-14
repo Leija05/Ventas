@@ -18,22 +18,15 @@ import {
 // Default backend host (supports Render URL, local network IP, or localhost)
 const initialHost = process.env.EXPO_PUBLIC_API_URL
   ? (process.env.EXPO_PUBLIC_API_URL.endsWith('/api') ? process.env.EXPO_PUBLIC_API_URL : `${process.env.EXPO_PUBLIC_API_URL.replace(/\/+$/, '')}/api`)
-  : 'http://localhost:8000/api';
+  : 'https://ventas-backend-1bql.onrender.com/api';
 
 let API_HOST = initialHost;
-let AUTH_TOKEN: string | null = null;
 
 export const setApiHost = (newHost: string) => {
   API_HOST = newHost.endsWith('/api') ? newHost : `${newHost}/api`;
 };
 
 export const getApiHost = () => API_HOST;
-
-export const setMobileAuthToken = (token: string | null) => {
-  AUTH_TOKEN = token;
-};
-
-export const getMobileAuthToken = () => AUTH_TOKEN;
 
 const COMMON_MERCHANTS = [
   'COSTCO', 'WALMART', "SAM'S CLUB", 'SAMS CLUB', 'OXXO', 'SORIANA',
@@ -189,7 +182,9 @@ export interface LicenseStatus {
   active: boolean;
   install_code: string;
   customer: string | null;
+  plan?: string | null;
   expires: string | null;
+  days_left?: number | null;
   message: string;
 }
 
@@ -198,32 +193,11 @@ export interface BusinessInfo {
   slogan: string;
   phone: string;
   logo: string;
-  business_mode?: string;
-  currency?: string;
-  country_code?: string;
-}
-
-export interface MobileAuthUser {
-  id: number;
-  username: string;
-  full_name: string;
-  role: 'admin' | 'cashier' | 'kitchen';
-  is_active: boolean;
-  has_pin?: boolean;
-}
-
-export interface MobileAuthStatus {
-  initialized: boolean;
-  users_count: number;
 }
 
 async function licenseCall<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_HOST}${endpoint}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(AUTH_TOKEN ? { Authorization: `Bearer ${AUTH_TOKEN}` } : {}),
-      ...(options?.headers || {}),
-    },
+    headers: { 'Content-Type': 'application/json' },
     ...options,
   });
   const body = await res.json().catch(() => ({}));
@@ -242,41 +216,6 @@ export class MobileApiService {
     return licenseCall<LicenseStatus>('/license/activate', { method: 'POST', body: JSON.stringify({ token }) });
   }
 
-  static getAuthStatus(): Promise<MobileAuthStatus> {
-    return licenseCall<MobileAuthStatus>('/auth/status');
-  }
-
-  static setupAdmin(payload: {
-    username: string;
-    password: string;
-    full_name: string;
-    pin?: string;
-    business_name?: string;
-  }): Promise<{ access_token: string; user: MobileAuthUser }> {
-    return licenseCall<{ access_token: string; user: MobileAuthUser }>('/auth/setup', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
-
-  static login(username: string, password: string): Promise<{ access_token: string; user: MobileAuthUser }> {
-    return licenseCall<{ access_token: string; user: MobileAuthUser }>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ username, password }),
-    });
-  }
-
-  static pinLogin(pin: string): Promise<{ access_token: string; user: MobileAuthUser }> {
-    return licenseCall<{ access_token: string; user: MobileAuthUser }>('/auth/pin-login', {
-      method: 'POST',
-      body: JSON.stringify({ pin }),
-    });
-  }
-
-  static getMe(): Promise<MobileAuthUser> {
-    return licenseCall<MobileAuthUser>('/auth/me');
-  }
-
   static getBusiness(): Promise<BusinessInfo> {
     return licenseCall<BusinessInfo>('/business');
   }
@@ -289,7 +228,6 @@ export class MobileApiService {
     const res = await fetch(`${API_HOST}${endpoint}`, {
       headers: {
         'Content-Type': 'application/json',
-        ...(AUTH_TOKEN ? { Authorization: `Bearer ${AUTH_TOKEN}` } : {}),
         ...(options?.headers || {})
       },
       ...options
@@ -396,7 +334,6 @@ export class MobileApiService {
 
       const res = await fetchWithTimeout(`${API_HOST}/scanner/upload`, {
         method: 'POST',
-        headers: AUTH_TOKEN ? { Authorization: `Bearer ${AUTH_TOKEN}` } : undefined,
         body: formData,
       }, 25000);
 
@@ -411,10 +348,42 @@ export class MobileApiService {
         }
       }
     } catch (backendErr) {
-      console.warn('Backend OCR call timeout or error:', backendErr);
+      console.warn('Backend OCR call timeout or error, trying direct cloud OCR fallback:', backendErr);
     }
 
-    // Si no hubo internet o no se extrajo texto legible, retornar estructura base lista
+    // 3. Fallback de OCR directo vía OCR.space usando la imagen ya comprimida (< 300KB)
+    try {
+      const ocrFormData = new FormData();
+      ocrFormData.append('apikey', 'K88346086088957');
+      ocrFormData.append('language', 'spa');
+      ocrFormData.append('isOverlayRequired', 'false');
+      ocrFormData.append('isTable', 'true');
+      ocrFormData.append('file', {
+        uri: optimizedUri,
+        name: 'ticket.jpg',
+        type: 'image/jpeg',
+      } as any);
+
+      const ocrRes = await fetchWithTimeout('https://api.ocr.space/parse/image', {
+        method: 'POST',
+        body: ocrFormData,
+      }, 15000);
+
+      if (ocrRes && ocrRes.ok) {
+        const data = await ocrRes.json();
+        const rawText = data?.ParsedResults?.[0]?.ParsedText;
+        if (rawText && rawText.trim().length > 3) {
+          const parsed = parseReceiptText(rawText);
+          if (parsed && (parsed.total_amount > 0 || parsed.items.length > 0 || parsed.merchant !== 'Ticket de Compra')) {
+            return parsed;
+          }
+        }
+      }
+    } catch (ocrErr) {
+      console.warn('Direct OCR fallback error:', ocrErr);
+    }
+
+    // 4. Si no hubo internet o no se extrajo texto legible, retornar estructura base lista
     return fallbackResult;
   }
 
@@ -476,22 +445,6 @@ export class MobileApiService {
 
   static async getSales(): Promise<CookieSale[]> {
     return this.request<CookieSale[]>('/cookies/sales');
-  }
-
-  static async posCheckout(payload: {
-    items: Array<{ product_id: number; quantity: number; unit_price?: number }>;
-    customer_name?: string;
-    payment_method?: string;
-    amount_tendered?: number;
-    notes?: string;
-    promotion_id?: number;
-    promotion_name?: string;
-    discount_amount?: number;
-  }): Promise<{ folio: string; total_amount: number; net_profit: number; change_due: number; sales: CookieSale[] }> {
-    return this.request('/pos/checkout', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
   }
 
   static async registerSale(data: {

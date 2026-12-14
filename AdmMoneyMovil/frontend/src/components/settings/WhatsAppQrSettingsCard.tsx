@@ -54,7 +54,7 @@ export const WhatsAppQrSettingsCard: React.FC = () => {
   const cleanPhone = activePhone.replace(/\D/g, '');
 
   // Base URL para el portal web de pedidos en línea
-  const apiHost = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+  const apiHost = process.env.EXPO_PUBLIC_API_URL || 'https://ventas-backend-1bql.onrender.com';
   const cleanBaseUrl = apiHost.replace(/\/api\/?$/, '').replace(/\/+$/, '');
   const webOrderUrl = `${cleanBaseUrl}/pedir?phone=${cleanPhone}&line=${defaultQrPhone}`;
   const directWhatsAppUrl = buildWhatsAppLink(activePhone, customMessage);
@@ -471,7 +471,7 @@ export const WhatsAppQrSettingsCard: React.FC = () => {
 
         <Text style={[styles.qrInstructions, { color: colors.textDim }]}>
           {qrDestinationMode === 'web'
-            ? 'Tus clientes escanean este código y entran directamente a tu menú digital (/pedir). Allí eligen productos, ven fotos, llenan su formulario y al enviar se abre WhatsApp con su folio.'
+            ? 'Tus clientes escanean este código y entran directamente a tu página web de Lucky Cookies (/pedir). Allí eligen productos, ven fotos, llenan su formulario y al enviar se abre WhatsApp con su folio.'
             : 'Tus clientes escanean este código y se les abre el chat directo de WhatsApp con la línea configurada.'}
         </Text>
 

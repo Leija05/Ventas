@@ -32,6 +32,8 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { useScroll } from 'framer-motion';
 import { APP_CONFIG } from '../config/appConfig';
 import { useBusiness } from '../context/BusinessContext';
 import '../styles/sales-landing.css';
@@ -489,26 +491,40 @@ export const SalesLandingPage: React.FC<SalesLandingPageProps> = ({
       <main className="sales-container">
         {/* 1. Split Hero with Live Interactive POS & QR Simulator */}
         <section className="sales-hero">
-          <div>
-            <div className="sales-eyebrow">
-              <Layers size={13} /> POS + Costeo + Pedidos WhatsApp
+          <motion.div
+            initial="enter"
+            animate="enter"
+            className="sales-hero-content"
+            style={{
+              opacity: 0,
+              transition: {
+                type: "spring",
+                stiffness: 100,
+                damping: 30,
+              },
+            }}
+          >
+            <div>
+              <div className="sales-eyebrow">
+                <Layers size={13} /> POS + Costeo + Pedidos WhatsApp
+              </div>
+              <h1 className="sales-h1">
+                Cobra rápido, costea recetas y vende sin comisiones.
+              </h1>
+              <p className="sales-hero-sub">
+                Controla ventas de mostrador, corte de caja, inventario de insumos y pedidos por código QR desde web y celular.
+              </p>
+              <div className="sales-cta-row">
+                <button type="button" className="sales-btn-primary" onClick={() => scrollToSection('planes')}>
+                  Elegir Plan y Activar
+                  <ArrowRight size={16} />
+                </button>
+                <button type="button" className="sales-btn-secondary" onClick={onEnterApp}>
+                  {primaryEntryLabel}
+                </button>
+              </div>
             </div>
-            <h1 className="sales-h1">
-              Cobra rápido, costea recetas y vende sin comisiones.
-            </h1>
-            <p className="sales-hero-sub">
-              Controla ventas de mostrador, corte de caja, inventario de insumos y pedidos por código QR desde web y celular.
-            </p>
-            <div className="sales-cta-row">
-              <button type="button" className="sales-btn-primary" onClick={() => scrollToSection('planes')}>
-                Elegir Plan y Activar
-                <ArrowRight size={16} />
-              </button>
-              <button type="button" className="sales-btn-secondary" onClick={onEnterApp}>
-                {primaryEntryLabel}
-              </button>
-            </div>
-          </div>
+          </motion.div>
 
           {/* Interactive Dual UI Preview */}
           <div className="sales-sim-card" aria-label="Simulador interactivo del sistema">
@@ -640,12 +656,18 @@ export const SalesLandingPage: React.FC<SalesLandingPageProps> = ({
 
         {/* 2. Adaptable Focus by Business Mode */}
         <section id="enfoque" className="sales-section">
-          <div className="sales-section-head">
-            <h2 className="sales-h2">Un sistema que se adapta a la forma en que vendes</h2>
-            <p className="sales-lead">
-              Configura tu enfoque operativo desde el inicio y trabaja solo con el flujo que acelera tu negocio.
-            </p>
-          </div>
+          <motion.div
+            whileInView={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] }}}
+            viewport={{ once: true, amount: 0.2 }}
+            style={{ opacity: 0 }}
+          >
+            <div className="sales-section-head">
+              <h2 className="sales-h2">Un sistema que se adapta a la forma en que vendes</h2>
+              <p className="sales-lead">
+                Configura tu enfoque operativo desde el inicio y trabaja solo con el flujo que acelera tu negocio.
+              </p>
+            </div>
+          </motion.div>
 
           <div className="sales-mode-tabs">
             {NICHE_MODES.map((m) => {
@@ -705,12 +727,18 @@ export const SalesLandingPage: React.FC<SalesLandingPageProps> = ({
 
         {/* 3. Asymmetric Bento Grid of All Benefits */}
         <section id="beneficios" className="sales-section">
-          <div className="sales-section-head">
-            <h2 className="sales-h2">Todo lo que incluye para operar y escalar tu negocio</h2>
-            <p className="sales-lead">
-              Cada módulo trabaja conectado: cada venta protege tu capital de materia prima, actualiza tu caja y alimenta tus reportes.
-            </p>
-          </div>
+          <motion.div
+            whileInView={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] }}}
+            viewport={{ once: true, amount: 0.2 }}
+            style={{ opacity: 0, transition: { duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}}
+          >
+            <div className="sales-section-head">
+              <h2 className="sales-h2">Todo lo que incluye para operar y escalar tu negocio</h2>
+              <p className="sales-lead">
+                Cada módulo trabaja conectado: cada venta protege tu capital de materia prima, actualiza tu caja y alimenta tus reportes.
+              </p>
+            </div>
+          </motion.div>
 
           <div className="sales-bento">
             <article className="sales-bento-card span-2 accent-surface">
@@ -809,166 +837,226 @@ export const SalesLandingPage: React.FC<SalesLandingPageProps> = ({
 
         {/* 4. ROI Calculator & Comparison */}
         <section id="ahorro" className="sales-section">
-          <div className="sales-section-head">
-            <h2 className="sales-h2">Calcula cuánto ahorras al recibir pedidos propios</h2>
-            <p className="sales-lead">
-              Mueve tus promedios diarios y estima cuánto dinero deja de irse en comisiones de plataformas externas.
-            </p>
-          </div>
+          <motion.div
+            whileInView={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] }}}
+            viewport={{ once: true, amount: 0.2 }}
+            style={{ opacity: 0, transition: { duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}}
+          >
+            <div className="sales-section-head">
+              <h2 className="sales-h2">Calcula cuánto ahorras al recibir pedidos propios</h2>
+              <p className="sales-lead">
+                Mueve tus promedios diarios y estima cuánto dinero deja de irse en comisiones de plataformas externas.
+              </p>
+            </div>
+          </motion.div>
 
           <div className="sales-roi-grid" style={{ marginBottom: '2rem' }}>
-            <div style={{ display: 'grid', gap: '1rem' }}>
-              <label style={{ fontSize: '0.85rem', fontWeight: 700 }}>
-                Pedidos diarios propios por QR / WhatsApp: <strong>{dailyOrders}</strong>
-                <input
-                  type="range"
-                  min={2}
-                  max={60}
-                  value={dailyOrders}
-                  onChange={(e) => setDailyOrders(Number(e.target.value))}
-                  style={{ width: '100%', marginTop: 6, accentColor: '#2563EB' }}
-                />
-              </label>
-              <label style={{ fontSize: '0.85rem', fontWeight: 700 }}>
-                Ticket promedio por pedido: <strong>${avgTicket} MXN</strong>
-                <input
-                  type="range"
-                  min={50}
-                  max={500}
-                  step={10}
-                  value={avgTicket}
-                  onChange={(e) => setAvgTicket(Number(e.target.value))}
-                  style={{ width: '100%', marginTop: 6, accentColor: '#2563EB' }}
-                />
-              </label>
-            </div>
+            <motion.div
+              whileInView={{ opacity: 1, x: 0 }}
+              style={{ opacity: 0, transition: { duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}}
+            >
+              <div style={{ display: 'grid', gap: '1rem' }}>
+                <label style={{ fontSize: '0.85rem', fontWeight: 700 }}>
+                  Pedidos diarios propios por QR / WhatsApp: <strong>{dailyOrders}</strong>
+                  <input
+                    type="range"
+                    min={2}
+                    max={60}
+                    value={dailyOrders}
+                    onChange={(e) => setDailyOrders(Number(e.target.value))}
+                    style={{ width: '100%', marginTop: 6, accentColor: '#2563EB' }}
+                  />
+                </label>
+                <label style={{ fontSize: '0.85rem', fontWeight: 700 }}>
+                  Ticket promedio por pedido: <strong>${avgTicket} MXN</strong>
+                  <input
+                    type="range"
+                    min={50}
+                    max={500}
+                    step={10}
+                    value={avgTicket}
+                    onChange={(e) => setAvgTicket(Number(e.target.value))}
+                    style={{ width: '100%', marginTop: 6, accentColor: '#2563EB' }}
+                  />
+                </label>
+              </div>
+            </motion.div>
 
-            <div className="sales-roi-result">
-              <div>
-                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                  Ahorro estimado al mes (vs. ~28% comisión)
+            <motion.div
+              whileInView={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] }}}
+              style={{ opacity: 0, transition: { duration: 0.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}}
+            >
+              <div className="sales-roi-result">
+                <div>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                    Ahorro estimado al mes (vs. ~28% comisión)
+                  </div>
+                  <div style={{ fontSize: '2rem', fontWeight: 900, color: '#059669' }}>
+                    +${monthlyAppCommission.toLocaleString('es-MX')} MXN / mes
+                  </div>
                 </div>
-                <div style={{ fontSize: '2rem', fontWeight: 900, color: '#059669' }}>
-                  +${monthlyAppCommission.toLocaleString('es-MX')} MXN / mes
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                  En un año conservas aproximadamente <strong style={{ color: 'var(--text-main)' }}>${yearlySavings.toLocaleString('es-MX')} MXN</strong> extra en tu caja.
                 </div>
               </div>
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                En un año conservas aproximadamente <strong style={{ color: 'var(--text-main)' }}>${yearlySavings.toLocaleString('es-MX')} MXN</strong> extra en tu caja.
-              </div>
-            </div>
+            </motion.div>
           </div>
 
-          <div className="sales-compare-wrap">
-            <div className="sales-compare-row header">
-              <div>Área operativa</div>
-              <div>Sin sistema</div>
-              <div style={{ color: 'var(--sl-accent)' }}>Con MiPuesto POS</div>
-            </div>
-            {COMPARISON_ROWS.map((row) => (
-              <div key={row.topic} className="sales-compare-row">
-                <div style={{ fontWeight: 800, color: 'var(--text-main)' }}>{row.topic}</div>
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, color: 'var(--text-muted)' }}>
-                  <X size={15} color="#DC2626" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>{row.before}</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, color: 'var(--text-main)', fontWeight: 600 }}>
-                  <Check size={15} color="#059669" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>{row.after}</span>
-                </div>
+          <motion.div
+            whileInView={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] }}}
+            style={{ opacity: 0, transition: { duration: 0.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}}
+          >
+            <div className="sales-compare-wrap">
+              <div className="sales-compare-row header">
+                <div>Área operativa</div>
+                <div>Sin sistema</div>
+                <div style={{ color: 'var(--sl-accent)' }}>Con MiPuesto POS</div>
               </div>
-            ))}
-          </div>
+              {COMPARISON_ROWS.map((row) => (
+                <div key={row.topic} className="sales-compare-row">
+                  <div style={{ fontWeight: 800, color: 'var(--text-main)' }}>{row.topic}</div>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, color: 'var(--text-muted)' }}>
+                    <X size={15} color="#DC2626" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span>{row.before}</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, color: 'var(--text-main)', fontWeight: 600 }}>
+                    <Check size={15} color="#059669" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span>{row.after}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </motion.div>
         </section>
 
-        {/* 5. License Plans & Interactive Checkout */}
+ {/* 5. License Plans & Interactive Checkout */}
         <section id="planes" className="sales-section">
-          <div className="sales-section-head">
-            <div className="sales-eyebrow">
-              <Receipt size={13} /> Licenciamiento y Compra Directa
-            </div>
-            <h2 className="sales-h2">Elige tu plan y genera tu orden de activación al instante</h2>
-            <p className="sales-lead">
-              Selecciona cualquier plan para completar tus datos, ver opciones de pago y enviar tu código de instalación directo a WhatsApp para recibir tu token.
-            </p>
-          </div>
-
-          <div className="sales-pricing-grid">
-            {PLANS.map((plan) => (
-              <div key={plan.key} className={`sales-plan-card ${plan.featured ? 'featured' : ''}`}>
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                    <h3 style={{ fontSize: '1.12rem', fontWeight: 800, margin: 0 }}>{plan.name}</h3>
-                    <span
-                      style={{
-                        fontSize: '0.72rem',
-                        fontWeight: 800,
-                        padding: '0.2rem 0.55rem',
-                        borderRadius: 999,
-                        background: plan.featured ? 'var(--sl-accent)' : 'var(--bg-tertiary)',
-                        color: plan.featured ? '#FFFFFF' : 'var(--text-muted)',
-                      }}
-                    >
-                      {plan.duration}
-                    </span>
-                  </div>
-
-                  <div style={{ fontSize: '1.65rem', fontWeight: 900, margin: '0.4rem 0 0.5rem 0', color: 'var(--text-main)' }}>
-                    {plan.price === 0 ? 'Gratis' : `$${plan.price.toLocaleString('es-MX')}`}
-                    {plan.price > 0 && <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' }}> MXN</span>}
-                  </div>
-
-                  <p style={{ fontSize: '0.84rem', lineHeight: 1.5, color: 'var(--text-muted)', margin: '0 0 1rem 0' }}>
-                    {plan.tagline}
-                  </p>
-                  <div style={{ display: 'grid', gap: '0.5rem' }}>
-                    {plan.features.map((f) => (
-                      <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.82rem', color: 'var(--text-main)' }}>
-                        <Check size={14} color="#2563EB" style={{ flexShrink: 0 }} />
-                        <span>{f}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => openCheckout(plan)}
-                  className={plan.featured ? 'sales-btn-primary' : 'sales-btn-secondary'}
-                  style={{ width: '100%' }}
-                >
-                  {plan.cta}
-                </button>
+          <motion.div
+            initial="enter"
+            animate="enter"
+            className="sales-plan-hero"
+            style={{
+              opacity: 0,
+              transition: {
+                type: "spring",
+                stiffness: 100,
+                damping: 30,
+              },
+            }}
+          >
+            <div className="sales-section-head">
+              <div className="sales-eyebrow">
+                <Receipt size={13} /> Licenciamiento y Compra Directa
               </div>
-            ))}
-          </div>
+              <h2 className="sales-h2">Elige tu plan y genera tu orden de activación al instante</h2>
+              <p className="sales-lead">
+                Selecciona cualquier plan para completar tus datos, ver opciones de pago y enviar tu código de instalación directo a WhatsApp para recibir tu token.
+              </p>
+            </div>
+          </motion.div>
+
+          <motion.div
+            whileInView={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] }}}
+            viewport={{ once: true, amount: 0.2 }}
+            style={{ opacity: 0, transition: { duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}}
+          >
+            <div className="sales-pricing-grid">
+              {PLANS.map((plan, index) => (
+                <div key={plan.key} className={`sales-plan-card ${plan.featured ? 'featured' : ''}`}>
+                  <motion.div
+                    whileInView={{ opacity: 1, x: 0 }}
+                    style={{ opacity: 0, transition: { duration: 0.6, delay: index * 0.06, ease: [0.16, 1, 0.3, 1] }}}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                        <h3 style={{ fontSize: '1.12rem', fontWeight: 800, margin: 0 }}>{plan.name}</h3>
+                        <span
+                          style={{
+                            fontSize: '0.72rem',
+                            fontWeight: 800,
+                            padding: '0.2rem 0.55rem',
+                            borderRadius: 999,
+                            background: plan.featured ? 'var(--sl-accent)' : 'var(--bg-tertiary)',
+                            color: plan.featured ? '#FFFFFF' : 'var(--text-muted)',
+                          }}
+                        >
+                          {plan.duration}
+                        </span>
+                      </div>
+
+                      <div style={{ fontSize: '1.65rem', fontWeight: 900, margin: '0.4rem 0 0.5rem 0', color: 'var(--text-main)' }}>
+                        {plan.price === 0 ? 'Gratis' : `$${plan.price.toLocaleString('es-MX')}`}
+                        {plan.price > 0 && <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' }}> MXN</span>}
+                      </div>
+
+                      <p style={{ fontSize: '0.84rem', lineHeight: 1.5, color: 'var(--text-muted)', margin: '0 0 1rem 0' }}>
+                        {plan.tagline}
+                      </p>
+                      <div style={{ display: 'grid', gap: '0.5rem' }}>
+                        {plan.features.map((f) => (
+                          <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.82rem', color: 'var(--text-main)' }}>
+                            <Check size={14} color="#2563EB" style={{ flexShrink: 0 }} />
+                            <span>{f}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </motion.div>
+
+                  <button
+                    type="button"
+                    onClick={() => openCheckout(plan)}
+                    className={plan.featured ? 'sales-btn-primary' : 'sales-btn-secondary'}
+                    style={{ width: '100%' }}
+                  >
+                    {plan.cta}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </motion.div>
         </section>
 
         {/* 6. Minimalist FAQ & Final CTA */}
         <section id="faq" className="sales-section">
-          <div className="sales-section-head">
-            <h2 className="sales-h2">Preguntas frecuentes</h2>
-          </div>
+          <motion.div
+            whileInView={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] }}}
+            viewport={{ once: true, amount: 0.2 }}
+            style={{ opacity: 0, transition: { duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}}
+          >
+            <div className="sales-section-head">
+              <h2 className="sales-h2">Preguntas frecuentes</h2>
+            </div>
+          </motion.div>
 
-          <div style={{ borderTop: '1px solid var(--border-subtle)', marginBottom: '3.5rem' }}>
+          <motion.div
+            style={{ borderTop: '1px solid var(--border-subtle)', marginBottom: '3.5rem' }}
+          >
             {FAQS.map((item, idx) => {
               const isOpen = openFaq === idx;
               return (
-                <div key={item.q} className="sales-faq-item">
-                  <button
-                    type="button"
-                    className="sales-faq-btn"
-                    onClick={() => setOpenFaq(isOpen ? null : idx)}
-                  >
-                    <span>{item.q}</span>
-                    {isOpen ? <Minus size={17} /> : <Plus size={17} />}
-                  </button>
-                  {isOpen && <div className="sales-faq-ans">{item.a}</div>}
-                </div>
+                <motion.div
+                  key={item.q}
+                  whileInView={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] }}}
+                  style={{ opacity: 0, transition: { duration: 0.4, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}}
+                >
+                  <div key={item.q} className="sales-faq-item">
+                    <button
+                      type="button"
+                      className="sales-faq-btn"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    >
+                      <span>{item.q}</span>
+                      {isOpen ? <Minus size={17} /> : <Plus size={17} />}
+                    </button>
+                    {isOpen && <div className="sales-faq-ans">{item.a}</div>}
+                  </div>
+                </motion.div>
               );
             })}
-          </div>
+          </motion.div>
 
-          <div
+          <motion.div
             style={{
               padding: '2.25rem',
               borderRadius: 16,
@@ -995,7 +1083,7 @@ export const SalesLandingPage: React.FC<SalesLandingPageProps> = ({
                 Adquirir Licencia
               </button>
             </div>
-          </div>
+          </motion.div>
         </section>
       </main>
 

@@ -1,18 +1,17 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
-import { CookieProduct, PosCheckoutPayload, Promotion } from '../../lib/types';
-import { Minus, Plus, Search, ShoppingBag, Trash2 } from 'lucide-react';
+import { Badge } from '../ui/Badge';
+import { CookieProduct, Promotion } from '../../lib/types';
+import { Minus, Plus, ShoppingBag, Sparkles, Tag, Percent, Flame } from 'lucide-react';
 import { PAYMENT_METHODS } from '../../lib/constants';
-import { useBusiness } from '../../context/BusinessContext';
 
 interface CookieSaleModalProps {
   isOpen: boolean;
   onClose: () => void;
   cookies: CookieProduct[];
   promotions?: Promotion[];
-  onCheckout?: (payload: PosCheckoutPayload) => Promise<void>;
-  onRegisterSale?: (saleData: {
+  onRegisterSale: (saleData: {
     cookie_id: number;
     quantity: number;
     unit_price?: number;
@@ -31,131 +30,103 @@ export const CookieSaleModal: React.FC<CookieSaleModalProps> = ({
   onClose,
   cookies,
   promotions = [],
-  onCheckout,
   onRegisterSale,
-  preselectedCookieId,
+  preselectedCookieId
 }) => {
-  const { business } = useBusiness();
-  const currency = business.currency || 'MXN';
-  const [cart, setCart] = useState<Record<number, number>>({});
-  const [search, setSearch] = useState('');
+  const [selectedCookieId, setSelectedCookieId] = useState<number>(
+    preselectedCookieId || (cookies.length > 0 ? cookies[0].id : 1)
+  );
+  const [quantity, setQuantity] = useState<number>(1);
   const [selectedPromoId, setSelectedPromoId] = useState<number | null>(null);
   const [customerName, setCustomerName] = useState<string>('Cliente Mostrador');
   const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_METHODS[0]);
-  const [amountTendered, setAmountTendered] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (isOpen) {
-      setSearch('');
-      setSelectedPromoId(null);
-      setCustomerName('Cliente Mostrador');
-      setPaymentMethod(PAYMENT_METHODS[0]);
-      setAmountTendered('');
-      setNotes('');
-      if (preselectedCookieId) {
-        setCart({ [preselectedCookieId]: 1 });
-      } else {
-        setCart({});
-      }
+  const selectedCookie = cookies.find((c) => c.id === selectedCookieId) || cookies[0];
+  const unitCost = selectedCookie ? selectedCookie.recipe_cost : 0;
+  const standardPrice = selectedCookie ? selectedCookie.sale_price : 35.0;
+
+  // Active promotions applicable to this cookie
+  const activePromos = promotions.filter((p) => {
+    if (!p.is_active) return false;
+    if (p.target_type === 'all_products' || p.target_type === 'order_total') return true;
+    if (p.target_type === 'specific_products') {
+      return (p.target_product_ids || []).includes(selectedCookieId);
     }
-  }, [isOpen, preselectedCookieId]);
+    return true;
+  });
 
-  const updateQty = (id: number, delta: number) => {
-    setCart((prev) => {
-      const next = Math.max(0, (prev[id] || 0) + delta);
-      if (next === 0) {
-        const copy = { ...prev };
-        delete copy[id];
-        return copy;
-      }
-      return { ...prev, [id]: next };
-    });
-  };
-
-  const cartItems = useMemo(() => {
-    return Object.entries(cart)
-      .filter(([, qty]) => qty > 0)
-      .map(([idStr, qty]) => {
-        const prod = cookies.find((c) => c.id === Number(idStr));
-        return prod ? { product: prod, quantity: qty } : null;
-      })
-      .filter(Boolean) as Array<{ product: CookieProduct; quantity: number }>;
-  }, [cart, cookies]);
-
-  const totalUnits = cartItems.reduce((acc, it) => acc + it.quantity, 0);
-  const rawSubtotal = cartItems.reduce((acc, it) => acc + it.product.sale_price * it.quantity, 0);
-  const totalCost = cartItems.reduce((acc, it) => acc + (it.product.recipe_cost || 0) * it.quantity, 0);
-
-  const activePromos = promotions.filter((p) => p.is_active);
   const selectedPromo = activePromos.find((p) => p.id === selectedPromoId) || null;
 
+  // Calculate promotion discount
+  const rawSubtotal = standardPrice * quantity;
   let discountAmount = 0;
   let isPromoEligible = false;
 
-  if (selectedPromo && totalUnits > 0) {
-    if (totalUnits >= selectedPromo.min_quantity && rawSubtotal >= selectedPromo.min_order_amount) {
+  if (selectedPromo) {
+    if (quantity >= selectedPromo.min_quantity && rawSubtotal >= selectedPromo.min_order_amount) {
       isPromoEligible = true;
-      const avgPrice = rawSubtotal / totalUnits;
       if (selectedPromo.promo_type === 'combo_fixed_price') {
-        const combos = Math.floor(totalUnits / selectedPromo.min_quantity);
-        const normalVal = avgPrice * selectedPromo.min_quantity;
-        discountAmount = combos * Math.max(0, normalVal - selectedPromo.discount_value);
+        const combos = Math.floor(quantity / selectedPromo.min_quantity);
+        const normalComboVal = standardPrice * selectedPromo.min_quantity;
+        const savingsPerCombo = Math.max(0, normalComboVal - selectedPromo.discount_value);
+        discountAmount = combos * savingsPerCombo;
       } else if (selectedPromo.promo_type === 'percentage') {
         discountAmount = rawSubtotal * (selectedPromo.discount_value / 100);
       } else if (selectedPromo.promo_type === 'fixed_amount') {
         discountAmount = Math.min(rawSubtotal, selectedPromo.discount_value);
       } else if (selectedPromo.promo_type === 'two_for_one') {
-        const freeUnits = Math.floor(totalUnits / 2);
-        discountAmount = freeUnits * avgPrice;
+        const freeUnits = Math.floor(quantity / 2);
+        discountAmount = freeUnits * standardPrice;
       }
     }
   }
 
   discountAmount = Math.round(discountAmount * 100) / 100;
-  const totalRevenue = Math.max(0, Math.round((rawSubtotal - discountAmount) * 100) / 100);
-  const netProfit = Math.round((totalRevenue - totalCost) * 100) / 100;
-  const tenderedNum = Number(amountTendered || 0);
-  const changeDue = paymentMethod === 'Efectivo' && tenderedNum > totalRevenue ? tenderedNum - totalRevenue : 0;
+  const totalRevenue = Math.max(0, rawSubtotal - discountAmount);
+  const effectiveUnitPrice = quantity > 0 ? totalRevenue / quantity : standardPrice;
+  const totalCost = unitCost * quantity;
+  const netProfit = totalRevenue - totalCost;
+  const roiPct = totalCost > 0 ? (netProfit / totalCost) * 100 : 0;
 
-  const filteredCookies = cookies.filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const handleSelectPromo = (promo: Promotion | null) => {
+    if (!promo) {
+      setSelectedPromoId(null);
+      return;
+    }
+    setSelectedPromoId(promo.id);
+    if (quantity < promo.min_quantity) {
+      setQuantity(promo.min_quantity);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cartItems.length === 0) return;
+    if (!selectedCookieId || quantity <= 0) return;
 
     try {
       setIsSubmitting(true);
-      if (onCheckout) {
-        await onCheckout({
-          items: cartItems.map((it) => ({
-            product_id: it.product.id,
-            quantity: it.quantity,
-            unit_price: it.product.sale_price,
-          })),
-          customer_name: customerName.trim() || 'Cliente Mostrador',
-          payment_method: paymentMethod,
-          amount_tendered: tenderedNum > 0 ? tenderedNum : undefined,
-          notes: notes.trim(),
-          promotion_id: isPromoEligible && selectedPromo ? selectedPromo.id : undefined,
-          promotion_name: isPromoEligible && selectedPromo ? selectedPromo.name : undefined,
-          discount_amount: isPromoEligible ? discountAmount : 0,
-        });
-      } else if (onRegisterSale && cartItems[0]) {
-        await onRegisterSale({
-          cookie_id: cartItems[0].product.id,
-          quantity: cartItems[0].quantity,
-          unit_price: cartItems[0].product.sale_price,
-          customer_name: customerName.trim(),
-          payment_method: paymentMethod,
-          notes: notes.trim(),
-          promotion_id: isPromoEligible ? selectedPromo?.id : undefined,
-          promotion_name: isPromoEligible ? selectedPromo?.name : undefined,
-          discount_amount: isPromoEligible ? discountAmount : 0,
-        });
-      }
+      const defaultNote = selectedPromo && isPromoEligible
+        ? `${selectedPromo.name} (${selectedPromo.badge_text}) • Descuento: -$${discountAmount.toFixed(2)}`
+        : `Venta Individual (${quantity} pza a $${effectiveUnitPrice.toFixed(2)} c/u)`;
+
+      await onRegisterSale({
+        cookie_id: selectedCookieId,
+        quantity,
+        unit_price: Number(effectiveUnitPrice.toFixed(2)),
+        customer_name: customerName.trim(),
+        payment_method: paymentMethod,
+        notes: notes.trim() || defaultNote,
+        promotion_id: selectedPromo?.id,
+        promotion_name: selectedPromo?.name,
+        discount_amount: discountAmount
+      });
       onClose();
+      // Reset
+      setQuantity(1);
+      setSelectedPromoId(null);
+      setNotes('');
     } catch (err) {
       console.error(err);
     } finally {
@@ -167,8 +138,8 @@ export const CookieSaleModal: React.FC<CookieSaleModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Cobro en Mostrador (POS)"
-      maxWidth="760px"
+      title="Registrar Venta de Productos"
+      maxWidth="580px"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} type="button">
@@ -177,199 +148,214 @@ export const CookieSaleModal: React.FC<CookieSaleModalProps> = ({
           <Button
             variant="amber"
             onClick={handleSubmit}
-            disabled={isSubmitting || cartItems.length === 0}
+            disabled={isSubmitting || quantity <= 0}
             icon={<ShoppingBag size={16} />}
             type="submit"
           >
-            {isSubmitting ? 'Cobrando...' : `Cobrar $${totalRevenue.toFixed(2)} ${currency}`}
+            {isSubmitting ? 'Registrando...' : `Cobrar $${totalRevenue.toFixed(2)} MXN`}
           </Button>
         </>
       }
     >
-      <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1rem' }}>
-        {/* Buscador y rejilla rápida de productos */}
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '0.6rem' }}>
-            <div style={{ position: 'relative', flex: 1 }}>
-              <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
-              <input
-                type="text"
-                className="form-input"
-                style={{ paddingLeft: 30 }}
-                placeholder="Buscar producto para agregar al ticket..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            {cartItems.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setCart({})}
-                style={{ background: 'none', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: '0.45rem 0.65rem', cursor: 'pointer', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.78rem', fontWeight: 700 }}
-              >
-                <Trash2 size={13} /> Limpiar
-              </button>
+      <form onSubmit={handleSubmit}>
+        <div className="form-group">
+          <label className="form-label">Selecciona la Producto</label>
+          <select
+            className="form-select"
+            value={selectedCookieId}
+            onChange={(e) => setSelectedCookieId(parseInt(e.target.value))}
+          >
+            {cookies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} — ${c.sale_price.toFixed(2)} (Costo lote: ${c.recipe_cost.toFixed(2)} • Ganas +${c.profit_per_unit.toFixed(2)} c/u)
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Selector Dinámico de Promociones */}
+        <div className="form-group">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
+            <label className="form-label" style={{ margin: 0 }}>Promoción / Oferta</label>
+            {selectedPromo && isPromoEligible && (
+              <span style={{ fontSize: '0.78rem', color: '#10B981', fontWeight: 700 }}>
+                ¡Ahorro: -${discountAmount.toFixed(2)} MXN!
+              </span>
             )}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: '0.55rem', maxHeight: 220, overflowY: 'auto', paddingRight: 4 }}>
-            {filteredCookies.map((c) => {
-              const qty = cart[c.id] || 0;
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.6rem' }}>
+            {/* Opción Sin Promo */}
+            <button
+              type="button"
+              onClick={() => handleSelectPromo(null)}
+              style={{
+                padding: '0.65rem 0.75rem',
+                borderRadius: '12px',
+                border: selectedPromoId === null ? '2px solid var(--accent-color)' : '1px solid var(--border-color)',
+                background: selectedPromoId === null ? 'var(--accent-subtle)' : 'var(--bg-subtle)',
+                color: 'var(--text-main)',
+                cursor: 'pointer',
+                textAlign: 'left',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              <div style={{ fontWeight: 700, fontSize: '0.85rem' }}>Precio Normal</div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+                ${standardPrice.toFixed(2)} c/u
+              </div>
+            </button>
+
+            {/* Opciones de Promociones Activas */}
+            {activePromos.map((promo) => {
+              const isSelected = selectedPromoId === promo.id;
+              const color = promo.color_tag || '#F59E0B';
               return (
-                <div
-                  key={c.id}
+                <button
+                  key={promo.id}
+                  type="button"
+                  onClick={() => handleSelectPromo(promo)}
                   style={{
-                    padding: '0.65rem',
-                    borderRadius: 10,
-                    border: qty > 0 ? '1.5px solid var(--accent-primary)' : '1px solid var(--border-subtle)',
-                    background: qty > 0 ? 'var(--accent-primary-subtle)' : 'var(--bg-tertiary)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    gap: 6,
+                    padding: '0.65rem 0.75rem',
+                    borderRadius: '12px',
+                    border: isSelected ? `2px solid ${color}` : '1px solid var(--border-color)',
+                    background: isSelected ? `${color}18` : 'var(--bg-subtle)',
+                    color: 'var(--text-main)',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    transition: 'all 0.15s ease'
                   }}
                 >
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: '0.84rem', color: 'var(--text-main)' }}>{c.name}</div>
-                    <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 700 }}>
-                      ${c.sale_price.toFixed(2)} {currency}
-                    </div>
-                  </div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <button type="button" className="stepper-btn" style={{ width: 28, height: 28 }} onClick={() => updateQty(c.id, -1)}>
-                      <Minus size={14} />
-                    </button>
-                    <span style={{ fontWeight: 800, fontSize: '0.9rem' }}>{qty}</span>
-                    <button type="button" className="stepper-btn" style={{ width: 28, height: 28 }} onClick={() => updateQty(c.id, 1)}>
-                      <Plus size={14} />
-                    </button>
+                    <span style={{ fontWeight: 700, fontSize: '0.85rem' }}>{promo.name}</span>
+                    <span
+                      style={{
+                        padding: '0.15rem 0.45rem',
+                        borderRadius: '10px',
+                        backgroundColor: color,
+                        color: '#fff',
+                        fontSize: '0.68rem',
+                        fontWeight: 800
+                      }}
+                    >
+                      {promo.badge_text}
+                    </span>
                   </div>
-                </div>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+                    {promo.min_quantity > 1 ? `Min. ${promo.min_quantity} pzas` : 'Aplica directo'}
+                  </div>
+                </button>
               );
             })}
           </div>
         </div>
 
-        {/* Promociones rápidas */}
-        {activePromos.length > 0 && (
-          <div>
-            <label className="form-label">Promoción / Descuento</label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
-              <button
-                type="button"
-                onClick={() => setSelectedPromoId(null)}
-                style={{
-                  padding: '0.35rem 0.7rem',
-                  borderRadius: 8,
-                  border: selectedPromoId === null ? '1.5px solid var(--accent-primary)' : '1px solid var(--border-subtle)',
-                  background: selectedPromoId === null ? 'var(--accent-primary-subtle)' : 'var(--bg-tertiary)',
-                  fontSize: '0.76rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  color: 'var(--text-main)',
-                }}
-              >
-                Sin promoción
-              </button>
-              {activePromos.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setSelectedPromoId(p.id)}
-                  style={{
-                    padding: '0.35rem 0.7rem',
-                    borderRadius: 8,
-                    border: selectedPromoId === p.id ? '1.5px solid var(--accent-primary)' : '1px solid var(--border-subtle)',
-                    background: selectedPromoId === p.id ? 'var(--accent-primary-subtle)' : 'var(--bg-tertiary)',
-                    fontSize: '0.76rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    color: 'var(--text-main)',
-                  }}
-                >
-                  {p.name} ({p.badge_text})
-                </button>
-              ))}
-            </div>
-            {selectedPromo && !isPromoEligible && totalUnits > 0 && (
-              <div style={{ fontSize: '0.74rem', color: '#DC2626', marginTop: 4 }}>
-                Requiere mín. {selectedPromo.min_quantity} pzas y ${selectedPromo.min_order_amount.toFixed(2)} para aplicar.
-              </div>
+        {/* Quantity Stepper */}
+        <div className="form-group" style={{ textAlign: 'center', margin: '1.25rem 0' }}>
+          <label className="form-label">Cantidad de Productos</label>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '1.25rem', marginTop: '0.35rem' }}>
+            <button
+              type="button"
+              className="stepper-btn"
+              onClick={() => setQuantity(Math.max(1, quantity - 1))}
+            >
+              <Minus size={18} />
+            </button>
+            <span className="stepper-number">{quantity}</span>
+            <button
+              type="button"
+              className="stepper-btn"
+              onClick={() => setQuantity(quantity + 1)}
+            >
+              <Plus size={18} />
+            </button>
+          </div>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.45rem' }}>
+            Precio unitario efectivo: <strong>${effectiveUnitPrice.toFixed(2)} MXN c/u</strong>
+            {selectedPromo && !isPromoEligible && (
+              <span style={{ display: 'block', color: '#EF4444', fontSize: '0.75rem', marginTop: '0.2rem' }}>
+                (Agrega {selectedPromo.min_quantity - quantity} producto(s) más para activar {selectedPromo.badge_text})
+              </span>
             )}
           </div>
-        )}
+        </div>
 
-        {/* Resumen del ticket + pago y cambio */}
+        {/* Live Sale Breakdown Card */}
         <div
           style={{
-            background: 'var(--bg-tertiary)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: 12,
-            padding: '1rem',
+            background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 100%)',
+            border: '1px solid var(--border-highlight)',
+            borderRadius: '1.25rem',
+            padding: '1.25rem',
+            marginBottom: '1.5rem',
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-            gap: '0.75rem',
+            gridTemplateColumns: '1fr 1fr',
+            gap: '1rem',
+            textAlign: 'center',
           }}
         >
           <div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', fontWeight: 700 }}>ARTÍCULOS</div>
-            <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>{totalUnits} pzas</div>
-            {discountAmount > 0 && (
-              <div style={{ fontSize: '0.74rem', color: '#059669', fontWeight: 700 }}>Ahorro: -${discountAmount.toFixed(2)}</div>
-            )}
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', fontWeight: 700, textTransform: 'uppercase' }}>
+              Total Cobrado al Cliente
+            </div>
+            <div style={{ fontFamily: 'Outfit', fontSize: '1.85rem', fontWeight: 800, color: '#fbbf24', marginTop: '0.2rem' }}>
+              ${totalRevenue.toFixed(2)} MXN
+            </div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '0.2rem' }}>
+              Costo total: ${totalCost.toFixed(2)} MXN
+            </div>
           </div>
+
           <div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', fontWeight: 700 }}>TOTAL A COBRAR</div>
-            <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--pastel-peach-text)' }}>
-              ${totalRevenue.toFixed(2)} {currency}
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', fontWeight: 700, textTransform: 'uppercase' }}>
+              Tu Ganancia Neta Libre
             </div>
-            <div style={{ fontSize: '0.74rem', color: 'var(--pastel-mint-text)', fontWeight: 700 }}>
-              Utilidad estimada: +${netProfit.toFixed(2)}
+            <div style={{ fontFamily: 'Outfit', fontSize: '1.85rem', fontWeight: 800, color: '#34d399', marginTop: '0.2rem' }}>
+              +${netProfit.toFixed(2)} MXN
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#34d399', fontWeight: 700, marginTop: '0.2rem' }}>
+              Rendimiento: ~{roiPct.toFixed(2)}%
             </div>
           </div>
-          {paymentMethod === 'Efectivo' && (
-            <div>
-              <label style={{ fontSize: '0.72rem', color: 'var(--text-dim)', fontWeight: 700, display: 'block' }}>
-                PAGA CON ($)
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  className="form-input"
-                  style={{ marginTop: 4, padding: '0.35rem 0.5rem', fontWeight: 800 }}
-                  placeholder={totalRevenue.toFixed(2)}
-                  value={amountTendered}
-                  onChange={(e) => setAmountTendered(e.target.value)}
-                />
-              </label>
-              {changeDue > 0 && (
-                <div style={{ fontSize: '0.8rem', color: '#0284C7', fontWeight: 800, marginTop: 4 }}>
-                  Cambio: ${changeDue.toFixed(2)} {currency}
-                </div>
-              )}
-            </div>
-          )}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Cliente</label>
-            <input type="text" className="form-input" value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="form-group">
+            <label className="form-label">Cliente o Destino</label>
+            <input
+              type="text"
+              className="form-input"
+              value={customerName}
+              onChange={(e) => setCustomerName(e.target.value)}
+              placeholder="Ej. Café, Mariana, Mostrador"
+            />
           </div>
-          <div className="form-group" style={{ marginBottom: 0 }}>
+
+          <div className="form-group">
             <label className="form-label">Forma de Pago</label>
-            <select className="form-select" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
-              {[...PAYMENT_METHODS, 'Tarjeta'].map((pm) => (
+            <select
+              className="form-select"
+              value={paymentMethod}
+              onChange={(e) => setPaymentMethod(e.target.value)}
+            >
+              {PAYMENT_METHODS.map((pm) => (
                 <option key={pm} value={pm}>
                   {pm}
                 </option>
               ))}
             </select>
           </div>
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Notas</label>
-            <input type="text" className="form-input" placeholder="Para llevar, mesa..." value={notes} onChange={(e) => setNotes(e.target.value)} />
-          </div>
+        </div>
+
+        <div className="form-group">
+          <label className="form-label">Notas de la Venta (Opcional)</label>
+          <input
+            type="text"
+            className="form-input"
+            placeholder="Promoción 2x1, entrega especial..."
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+          />
         </div>
       </form>
     </Modal>

@@ -5,7 +5,6 @@ import { OrdersPage } from './pages/OrdersPage';
 import { ExpensesPage } from './pages/ExpensesPage';
 import { CookiesPage } from './pages/CookiesPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
-import { SalesLandingPage } from './pages/SalesLandingPage';
 
 import { ExpenseModal } from './components/expenses/ExpenseModal';
 import { ReceiptScannerModal } from './components/expenses/ReceiptScannerModal';
@@ -17,7 +16,6 @@ import { BatchScalerModal } from './components/cookies/BatchScalerModal';
 import { CapacityBottleneckModal } from './components/cookies/CapacityBottleneckModal';
 import { StockPurchaseModal } from './components/cookies/StockPurchaseModal';
 import { PromotionModal } from './components/promotions/PromotionModal';
-import { CashRegisterModal } from './components/pos/CashRegisterModal';
 
 import ApiService from './services/api.service';
 import {
@@ -28,7 +26,6 @@ import {
   Order,
   IngredientPurchasePayload,
   OverallSummary,
-  PosCheckoutPayload,
   Promotion
 } from './lib/types';
 
@@ -37,27 +34,31 @@ import './styles/layout.css';
 import './styles/components.css';
 import './styles/features.css';
 
-import { BusinessProvider, useBusiness } from './context/BusinessContext';
+import { BusinessProvider } from './context/BusinessContext';
 import { LicenseGate } from './components/license/LicenseGate';
-import { AuthGate } from './components/auth/AuthGate';
 import { NotificationProvider, useNotifications } from './context/NotificationContext';
 
-interface AppContentProps {
-  theme: 'light' | 'dark';
-  onToggleTheme: () => void;
-  onOpenSalesLanding: () => void;
-}
-
-const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSalesLanding }) => {
-  const { notifySuccess, notifyWarning, showException, showConfirm } = useNotifications();
-  const { currentUser } = useBusiness();
-  const role = currentUser?.role || 'admin';
-
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'orders' | 'expenses' | 'cookies' | 'analytics'>(
-    role === 'kitchen' ? 'orders' : 'dashboard'
-  );
+const AppContent: React.FC = () => {
+  const { notifySuccess, notifyError, notifyWarning, showException, showConfirm } = useNotifications();
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'orders' | 'expenses' | 'cookies' | 'analytics'>('dashboard');
   const [isBackendOnline, setIsBackendOnline] = useState(false);
   const [isMockMode, setIsMockMode] = useState<boolean>(ApiService.isMockActive());
+
+  // Dark Mode Theme State ("Medio Apagado" - soft charcoal slate)
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    const saved = localStorage.getItem('mipuesto_theme');
+    return saved === 'dark' ? 'dark' : 'light';
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.body.setAttribute('data-theme', theme);
+    localStorage.setItem('mipuesto_theme', theme);
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  };
 
   // Data States
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -78,7 +79,6 @@ const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSal
   const [isCapacityModalOpen, setIsCapacityModalOpen] = useState(false);
   const [isStockPurchaseModalOpen, setIsStockPurchaseModalOpen] = useState(false);
   const [isPromoModalOpen, setIsPromoModalOpen] = useState(false);
-  const [isCashModalOpen, setIsCashModalOpen] = useState(false);
 
   const [preselectedCookieId, setPreselectedCookieId] = useState<number | undefined>();
   const [selectedScalerCookieId, setSelectedScalerCookieId] = useState<number | undefined>();
@@ -90,16 +90,7 @@ const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSal
   const [editingPromo, setEditingPromo] = useState<Promotion | null>(null);
   const [ordersRefreshKey, setOrdersRefreshKey] = useState<number>(0);
 
-  useEffect(() => {
-    if (role === 'kitchen' && activeTab !== 'orders' && activeTab !== 'cookies') {
-      setActiveTab('orders');
-    }
-    if (role !== 'admin' && activeTab === 'analytics') {
-      setActiveTab('dashboard');
-    }
-  }, [role, activeTab]);
-
-  // Fetch role-appropriate data
+  // Fetch all data
   const fetchData = useCallback(async () => {
     try {
       const isOnline = await ApiService.checkHealth();
@@ -107,12 +98,12 @@ const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSal
 
       if (isOnline || ApiService.isMockActive()) {
         const [expData, cookiesData, ingsData, salesData, summaryData, promosData] = await Promise.all([
-          role !== 'kitchen' ? ApiService.getExpenses().catch(() => []) : Promise.resolve([]),
-          ApiService.getCookies().catch(() => []),
-          ApiService.getIngredients().catch(() => []),
-          role !== 'kitchen' ? ApiService.getSales().catch(() => []) : Promise.resolve([]),
-          role === 'admin' ? ApiService.getOverallSummary().catch(() => null) : Promise.resolve(null),
-          role !== 'kitchen' ? ApiService.getPromotions().catch(() => []) : Promise.resolve([]),
+          ApiService.getExpenses(),
+          ApiService.getCookies(),
+          ApiService.getIngredients(),
+          ApiService.getSales(),
+          ApiService.getOverallSummary(),
+          ApiService.getPromotions()
         ]);
 
         setExpenses(expData);
@@ -125,37 +116,28 @@ const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSal
     } catch (err) {
       console.warn('Backend sync failed, maintaining local state:', err);
     }
-  }, [role]);
+  }, []);
 
   useEffect(() => {
     fetchData();
-    const interval = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        fetchData();
-      }
-    }, 30000);
-    const onFocus = () => fetchData();
-    window.addEventListener('focus', onFocus);
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', onFocus);
-    };
+    const interval = setInterval(fetchData, 8000);
+    return () => clearInterval(interval);
   }, [fetchData]);
 
   // Mode Toggle Handler
   const handleToggleMockMode = async () => {
     const nextVal = ApiService.toggleMockMode();
     setIsMockMode(nextVal);
-    notifyWarning('Modo de Datos Modificado', nextVal ? 'Operando con datos mock offline.' : 'Conectado al servidor en la nube.');
+    notifyWarning('Modo de Datos Modificado', nextVal ? 'Operando con datos mock offline.' : 'Conectado a MongoDB Atlas en la nube.');
     await fetchData();
   };
 
-  // Handlers
+  // Handlers with Custom Exception & Notification Integration
   const handleSaveExpense = async (data: Partial<Expense>) => {
     try {
       const newExp = await ApiService.createExpense(data);
       setExpenses((prev) => [newExp, ...prev]);
-      notifySuccess('Gasto Registrado', `Se guardó "${newExp.title}" por $${newExp.amount.toFixed(2)}.`);
+      notifySuccess('Gasto Registrado', `Se guardó "${newExp.title}" por $${newExp.amount.toFixed(2)} MXN.`);
       await fetchData();
     } catch (err: any) {
       showException({
@@ -195,7 +177,7 @@ const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSal
     try {
       const created = await ApiService.confirmReceiptAsExpense(expenseData);
       setExpenses((prev) => [created, ...prev]);
-      notifySuccess('Ticket Registrado', `Gasto generado automáticamente por $${created.amount.toFixed(2)}.`);
+      notifySuccess('Ticket Registrado', `Gasto generado automáticamente por $${created.amount.toFixed(2)} MXN.`);
       await fetchData();
     } catch (err: any) {
       showException({
@@ -207,20 +189,23 @@ const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSal
     }
   };
 
-  const handlePosCheckout = async (payload: PosCheckoutPayload) => {
+  const handleRegisterSale = async (saleData: {
+    cookie_id: number;
+    quantity: number;
+    unit_price?: number;
+    customer_name?: string;
+    payment_method?: string;
+    notes?: string;
+  }) => {
     try {
-      const ticket = await ApiService.posCheckout(payload);
-      setSales((prev) => [...(ticket.sales || []), ...prev]);
-      const changeInfo = ticket.change_due > 0 ? ` · Cambio: $${ticket.change_due.toFixed(2)}` : '';
-      notifySuccess(
-        `Ticket ${ticket.folio} Cobrado`,
-        `Total $${ticket.total_amount.toFixed(2)} (Ganancia +$${ticket.net_profit.toFixed(2)})${changeInfo}`
-      );
+      const created = await ApiService.registerSale(saleData);
+      setSales((prev) => [created, ...prev]);
+      notifySuccess('Venta Registrada', `Cobro de $${created.total_revenue.toFixed(2)} con ganancia neta de +$${created.net_profit.toFixed(2)} MXN.`);
       await fetchData();
     } catch (err: any) {
       showException({
-        title: 'Excepción en cobro POS',
-        message: 'No fue posible completar el cobro en mostrador.',
+        title: 'Excepción en venta',
+        message: 'No fue posible registrar la venta en el sistema.',
         technicalDetail: err.stack || err.message,
         code: err.status || 500
       });
@@ -231,12 +216,12 @@ const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSal
     try {
       const created = await ApiService.createCookie(cookieData);
       setCookies((prev) => [...prev, created]);
-      notifySuccess('Producto Guardado', `"${created.name}" está listo para la venta.`);
+      notifySuccess('Producto Guardado', `"${created.name}" está lista para producción.`);
       await fetchData();
     } catch (err: any) {
       showException({
         title: 'Excepción al guardar producto',
-        message: 'Verifica los ingredientes y costos del producto.',
+        message: 'Verifica los insumos e insumos de el producto.',
         technicalDetail: err.stack || err.message,
         code: err.status || 500
       });
@@ -252,7 +237,7 @@ const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSal
     } catch (err: any) {
       showException({
         title: 'Excepción al actualizar producto',
-        message: 'Verifica los ingredientes y costos del producto.',
+        message: 'Verifica los insumos e insumos de el producto.',
         technicalDetail: err.stack || err.message,
         code: err.status || 500
       });
@@ -261,7 +246,7 @@ const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSal
 
   const handleDeleteCookie = async (id: number) => {
     const ok = await showConfirm({
-      title: '¿Dar de baja este producto?',
+      title: '¿Dar de baja esta producto?',
       message: 'El producto dejará de estar disponible para nuevos pedidos y ventas en mostrador.',
       confirmText: 'Dar de baja',
       type: 'warning'
@@ -283,6 +268,7 @@ const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSal
     }
   };
 
+  // --- PROMOTIONS HANDLERS ---
   const handleSavePromotion = async (data: Partial<Promotion>) => {
     try {
       if (editingPromo) {
@@ -448,8 +434,10 @@ const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSal
 
   return (
     <div className="app-root">
+      {/* Background glow mesh */}
       <div className="ambient-glow" />
 
+      {/* Floating Island Navigation */}
       <Navbar
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -459,14 +447,13 @@ const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSal
         onRefreshBackend={fetchData}
         onOpenNewExpense={() => setIsExpenseModalOpen(true)}
         onOpenScanner={() => setIsScannerModalOpen(true)}
-        onOpenCashRegister={() => setIsCashModalOpen(true)}
-        onOpenSalesLanding={onOpenSalesLanding}
         theme={theme}
-        onToggleTheme={onToggleTheme}
+        onToggleTheme={handleToggleTheme}
       />
 
+      {/* Main Content Area */}
       <main className="main-container">
-        {activeTab === 'dashboard' && role !== 'kitchen' && (
+        {activeTab === 'dashboard' && (
           <DashboardPage
             summary={summary}
             expenses={expenses}
@@ -502,7 +489,7 @@ const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSal
           />
         )}
 
-        {activeTab === 'expenses' && role !== 'kitchen' && (
+        {activeTab === 'expenses' && (
           <ExpensesPage
             expenses={expenses}
             onOpenNewExpense={() => setIsExpenseModalOpen(true)}
@@ -548,7 +535,7 @@ const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSal
           />
         )}
 
-        {activeTab === 'analytics' && role === 'admin' && (
+        {activeTab === 'analytics' && (
           <AnalyticsPage
             summary={summary}
             cookies={cookies}
@@ -587,14 +574,8 @@ const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSal
         onClose={() => setIsSaleModalOpen(false)}
         cookies={cookies}
         promotions={promotions}
-        onCheckout={handlePosCheckout}
+        onRegisterSale={handleRegisterSale}
         preselectedCookieId={preselectedCookieId}
-      />
-
-      <CashRegisterModal
-        isOpen={isCashModalOpen}
-        onClose={() => setIsCashModalOpen(false)}
-        onShiftChanged={fetchData}
       />
 
       <IngredientModal
@@ -651,87 +632,14 @@ const AppContent: React.FC<AppContentProps> = ({ theme, onToggleTheme, onOpenSal
   );
 };
 
-function isSalesRoute(): boolean {
-  if (typeof window === 'undefined') return false;
-  const path = window.location.pathname.toLowerCase();
-  const hash = window.location.hash.toLowerCase();
-  const search = new URLSearchParams(window.location.search).get('view')?.toLowerCase();
-  return (
-    path === '/ventas' ||
-    path === '/producto' ||
-    path === '/planes' ||
-    hash === '#ventas' ||
-    hash === '#producto' ||
-    hash === '#planes' ||
-    search === 'ventas' ||
-    search === 'producto'
-  );
-}
-
-const AppShell: React.FC = () => {
-  const { license } = useBusiness();
-  const [showSalesLanding, setShowSalesLanding] = useState<boolean>(isSalesRoute);
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    const saved = localStorage.getItem('mipuesto_theme');
-    return saved === 'dark' ? 'dark' : 'light';
-  });
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    document.body.setAttribute('data-theme', theme);
-    localStorage.setItem('mipuesto_theme', theme);
-  }, [theme]);
-
-  useEffect(() => {
-    const onHashChange = () => setShowSalesLanding(isSalesRoute());
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-
-  const handleToggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
-
-  const openSalesLanding = () => {
-    window.location.hash = '#ventas';
-    setShowSalesLanding(true);
-  };
-
-  const closeSalesLanding = () => {
-    if (window.location.hash) {
-      history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
-    setShowSalesLanding(false);
-  };
-
-  if (showSalesLanding) {
-    return (
-      <SalesLandingPage
-        onEnterApp={closeSalesLanding}
-        isLicensed={!!license?.active}
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
-      />
-    );
-  }
-
-  return (
-    <LicenseGate onOpenSalesLanding={openSalesLanding}>
-      <AuthGate onOpenSalesLanding={openSalesLanding}>
-        <NotificationProvider>
-          <AppContent
-            theme={theme}
-            onToggleTheme={handleToggleTheme}
-            onOpenSalesLanding={openSalesLanding}
-          />
-        </NotificationProvider>
-      </AuthGate>
-    </LicenseGate>
-  );
-};
-
 export const App: React.FC = () => {
   return (
     <BusinessProvider>
-      <AppShell />
+      <LicenseGate>
+        <NotificationProvider>
+          <AppContent />
+        </NotificationProvider>
+      </LicenseGate>
     </BusinessProvider>
   );
 };
