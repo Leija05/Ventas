@@ -11,6 +11,8 @@ button,input{font:inherit}button{cursor:pointer;border:1px solid var(--line);bac
 button:hover{border-color:var(--a)}button.p{background:linear-gradient(100deg,var(--a),var(--b));border:0;font-weight:700}
 input{background:#0c0a09;border:1px solid var(--line);color:var(--tx);padding:.6rem .8rem;border-radius:10px;min-width:260px}
 .login{max-width:420px;margin:12vh auto;padding:1.6rem;background:var(--card);border:1px solid var(--line);border-radius:18px;display:grid;gap:.8rem}
+.pw-wrap{display:flex;gap:.5rem;align-items:center}
+.pw-wrap input{flex:1;min-width:0}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem;margin-bottom:1.2rem}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.9rem}.stat b{display:block;font-size:1.5rem}.stat span{color:var(--mu);font-size:.8rem}
 .tools{display:flex;gap:.6rem;margin-bottom:.8rem;flex-wrap:wrap}.tools input{flex:1}
@@ -30,8 +32,14 @@ const money=n=>'$'+Number(n||0).toLocaleString('es-MX',{maximumFractionDigits:2}
 let KEY=sessionStorage.getItem('adm')||'',clients=[];
 async function api(path,opt={}){const r=await fetch('/api/license/admin'+path,{...opt,headers:{'X-Admin-Key':KEY,'Content-Type':'application/json'}});
  const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.detail||'Error '+r.status);return b}
-function login(msg){$('#app').innerHTML=`<div class="login"><h1>Panel del vendedor</h1><input id="k" type="password" placeholder="Llave de administrador"><button class="p" id="go">Entrar</button><div class="err">${esc(msg||'')}</div></div>`;
- $('#go').onclick=async()=>{KEY=$('#k').value.trim();try{await api('/clients');sessionStorage.setItem('adm',KEY);load()}catch(e){login(e.message)}};$('#k').onkeydown=e=>e.key==='Enter'&&$('#go').click()}
+function login(msg,prev=''){
+ sessionStorage.removeItem('adm');
+ $('#app').innerHTML=`<form class="login" id="lf" autocomplete="off"><h1>Panel del vendedor</h1><div class="pw-wrap"><input id="k" type="password" placeholder="Llave de administrador" value="${esc(prev)}" autofocus><button type="button" id="eye" title="Mostrar u ocultar">Ver</button></div><button type="submit" class="p" id="go">Entrar</button><div class="err">${esc(msg||'')}</div></form>`;
+ const k=$('#k'),eye=$('#eye');
+ eye.onclick=()=>{const show=k.type==='password';k.type=show?'text':'password';eye.textContent=show?'Ocultar':'Ver';k.focus()};
+ $('#lf').onsubmit=async e=>{e.preventDefault();KEY=k.value.trim();if(!KEY){login('Escribe tu llave de administrador.');return}try{await api('/clients');sessionStorage.setItem('adm',KEY);load()}catch(err){login(err.message,KEY)}};
+ setTimeout(()=>k.focus(),0);
+}
 async function load(){try{clients=(await api('/clients')).clients}catch(e){return login(e.message)}render()}
 function render(q=''){const act=clients.filter(c=>c.license.active).length,pend=clients.reduce((s,c)=>s+c.pending_orders,0),rev=clients.reduce((s,c)=>s+c.revenue,0);
  const rows=clients.filter(c=>(c.business+c.code+(c.license.customer||'')).toLowerCase().includes(q.toLowerCase()));
