@@ -3,7 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from ...services import business_service, license_service, purchase_service, admin_service, notify_service
+from ...services import business_service, license_service, purchase_service, admin_service, notify_service, report_delivery
 
 router = APIRouter(prefix="/api", tags=["Negocio y Licencia"])
 
@@ -17,6 +17,9 @@ class BusinessUpdate(BaseModel):
     slogan: Optional[str] = Field(default=None, max_length=80)
     phone: Optional[str] = Field(default=None, max_length=30)
     # Imagen PNG/JPG como data URL (aprox. 500 KB máximo); "" la quita
+    email: Optional[str] = Field(default=None, max_length=120, pattern=r"^([^@\s]+@[^@\s]+\.[^@\s]+)?$")
+    report_weekly: Optional[bool] = None
+    report_monthly: Optional[bool] = None
     logo: Optional[str] = Field(default=None, max_length=700_000, pattern=r"^(data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+)?$")
 
 
@@ -40,7 +43,9 @@ def read_business():
 
 @router.put("/business")
 def update_business(payload: BusinessUpdate):
-    return business_service.save_business(payload.model_dump(exclude_none=True))
+    result = business_service.save_business(payload.model_dump(exclude_none=True))
+    report_delivery.init_markers()
+    return result
 
 
 # ---------------------------------------------------------------- compra de licencia
@@ -153,3 +158,11 @@ def license_admin_notify_test(x_admin_key: Optional[str] = Header(default=None))
     except Exception as error:
         raise HTTPException(status_code=502, detail=f"No se pudo enviar: {error}")
     return {"ok": True, "provider": notify_service.provider()}
+
+
+@router.post("/license/admin/reports/run")
+@router.get("/license/admin/reports/run")
+def license_admin_run_reports(x_admin_key: Optional[str] = Header(default=None)):
+    """Para un cron externo (p. ej. cron-job.org) una vez al día: manda los reportes semanales/mensuales que toquen."""
+    _admin(x_admin_key)
+    return report_delivery.run_due_reports()

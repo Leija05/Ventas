@@ -194,6 +194,20 @@ export interface BusinessInfo {
   slogan: string;
   phone: string;
   logo: string;
+  email?: string;
+  report_weekly?: boolean;
+  report_monthly?: boolean;
+}
+
+export interface PeriodReportData {
+  label: string; start: string; end: string;
+  totals: { revenue: number; profit: number; margin_pct: number; sales_count: number; units: number; avg_ticket: number; expenses: number; net_balance: number };
+  change: { revenue_pct: number | null; profit_pct: number | null; expenses_pct: number | null };
+  series: { date: string; label: string; revenue: number; sales: number }[];
+  best_day: { label: string; revenue: number } | null;
+  top_products: { name: string; quantity: number; revenue: number }[];
+  payment_methods: { method: string; total: number; count: number }[];
+  expenses_by_category: { category: string; total: number }[];
 }
 
 export interface LicenseOrder {
@@ -220,6 +234,23 @@ export class MobileApiService {
 
   static activateLicense(token: string): Promise<LicenseStatus> {
     return licenseCall<LicenseStatus>('/license/activate', { method: 'POST', body: JSON.stringify({ token }) });
+  }
+
+  static getReport(query: string): Promise<PeriodReportData> {
+    return MobileApiService.request<PeriodReportData>(`/reports?${query}`);
+  }
+
+  static async getReportText(query: string): Promise<string> {
+    return (await MobileApiService.request<{ text: string }>(`/reports/text?${query}`)).text;
+  }
+
+  static sendReportEmail(query: string): Promise<{ ok: boolean; to: string }> {
+    return MobileApiService.request(`/reports/send?${query}`, { method: 'POST' });
+  }
+
+  static reportPdfUrl(query: string): string {
+    // Se abre en el navegador (sin cabeceras): este PDF acepta la llave del dispositivo por ?k=
+    return `${API_HOST}/reports/pdf?${query}&k=${deviceKeySync()}`;
   }
 
   static getLicensePlans(): Promise<{ plans: { id: string; name: string; duration: string; price: number; card: boolean }[]; card_enabled: boolean }> {

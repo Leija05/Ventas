@@ -24,11 +24,13 @@ export const BusinessSettingsModal: React.FC<{ isOpen: boolean; onClose: () => v
 
   const save = async () => {
     if (!form.name.trim()) return setError('Escribe el nombre de tu negocio.');
+    if (form.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) return setError('El correo no parece válido.');
+    if ((form.report_weekly || form.report_monthly) && !form.email.trim()) return setError('Escribe tu correo para recibir los reportes.');
     setSaving(true);
     try { await saveBusiness(form); onClose(); } catch (e: any) { setError(e.message); } finally { setSaving(false); }
   };
 
-  const field = (label: string, key: 'name' | 'slogan' | 'phone', placeholder: string) => (
+  const field = (label: string, key: 'name' | 'slogan' | 'phone' | 'email', placeholder: string) => (
     <label style={{ display: 'block', marginBottom: 12, fontSize: '0.85rem', fontWeight: 600 }}>
       {label}
       <input className="input" style={{ width: '100%', marginTop: 4 }} value={form[key]} placeholder={placeholder}
@@ -42,6 +44,18 @@ export const BusinessSettingsModal: React.FC<{ isOpen: boolean; onClose: () => v
       {field('Nombre del negocio', 'name', 'Ej: Burritos Don Pepe')}
       {field('Lema o giro', 'slogan', 'Ej: Burritos y tacos')}
       {field('WhatsApp para pedidos (10 dígitos)', 'phone', 'Ej: 8681234567')}
+      {field('Correo para recibir tus reportes', 'email', 'Ej: tunegocio@correo.com')}
+      <div style={{ marginBottom: 12, fontSize: '0.85rem' }}>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6 }}>
+          <input type="checkbox" checked={form.report_weekly} onChange={(e) => setForm({ ...form, report_weekly: e.target.checked })} />
+          Recibir cada semana el reporte de la semana anterior (lunes)
+        </label>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="checkbox" checked={form.report_monthly} onChange={(e) => setForm({ ...form, report_monthly: e.target.checked })} />
+          Recibir cada mes el reporte del mes anterior (día 1)
+        </label>
+        {(form.report_weekly || form.report_monthly) && !form.email.trim() && <p style={{ color: '#B45309', marginTop: 6 }}>Escribe tu correo para recibirlos.</p>}
+      </div>
       <div style={{ marginBottom: 12, fontSize: '0.85rem', fontWeight: 600 }}>
         Logo (PNG o JPG, máx. 400 KB)
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6 }}>

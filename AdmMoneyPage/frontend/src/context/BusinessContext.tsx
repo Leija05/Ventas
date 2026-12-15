@@ -2,10 +2,10 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { deviceHeaders } from '../lib/deviceKey';
 import { APP_CONFIG } from '../config/appConfig';
 
-export interface Business { name: string; slogan: string; phone: string; logo: string }
+export interface Business { name: string; slogan: string; phone: string; logo: string; email: string; report_weekly: boolean; report_monthly: boolean }
 export interface LicenseStatus { active: boolean; install_code: string; customer: string | null; plan?: string | null; expires: string | null; days_left?: number | null; message: string }
 
-const DEFAULT_BUSINESS: Business = { name: 'Mi Puesto', slogan: 'Comida y antojitos', phone: '', logo: '' };
+const DEFAULT_BUSINESS: Business = { name: 'Mi Puesto', slogan: 'Comida y antojitos', phone: '', logo: '', email: '', report_weekly: false, report_monthly: false };
 
 interface Ctx {
   business: Business;

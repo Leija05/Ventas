@@ -171,3 +171,9 @@ APK de Android: `exportar_apk_android.bat` o `compilar_apk_local.bat`.
 - La contraseña de MongoDB que estaba escrita en el código fue retirada, pero **sigue visible en el historial de Git**.
   Cámbiala en MongoDB Atlas.
 - No subas archivos `.env` ni tu llave privada al repositorio.
+
+## Reportes para el cliente
+
+- **En la app** (Analítica → "Reportes"): Hoy, Semana, Mes o rango; ventas, gastos, utilidad, comparación contra el periodo anterior, productos top, métodos de pago y clientes. Se puede descargar PDF, compartir por WhatsApp, copiar o enviar por correo.
+- **Automáticos**: el cliente captura su correo en Ajustes del negocio y activa *semanal* (lunes) y/o *mensual* (día 1). Requiere `SMTP_*` en el servidor.
+- **Render gratis se duerme**: crea un cron externo diario (p. ej. cron-job.org) que llame `GET https://TU-SERVIDOR/api/license/admin/reports/run` con el header `X-Admin-Key: <LICENSE_ADMIN_KEY>`. Es idempotente: no duplica envíos.

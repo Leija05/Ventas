@@ -10,6 +10,7 @@ import {
   Award,
   Sparkles
 } from 'lucide-react';
+import { PeriodReport } from '../components/reports/PeriodReport';
 import { OverallSummary, CookieProduct, Expense } from '../lib/types';
 
 interface AnalyticsPageProps {
@@ -36,13 +37,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({ summary, cookies, 
     'Otros Gastos': '#64748b'
   };
 
-  const performance = summary?.cookie_performance || [
-    { cookie_id: 1, cookie_name: 'Chispas Clásicas NY', units_sold: 42, revenue: 1470, profit: 1071, avg_price: 35, avg_cost: 9.5, margin_pct: 72.8 },
-    { cookie_id: 3, cookie_name: 'Nutella Stuffed Bomb', units_sold: 15, revenue: 720, profit: 483, avg_price: 48, avg_cost: 15.8, margin_pct: 67.1 },
-    { cookie_id: 2, cookie_name: 'Red Velvet Cheesecake', units_sold: 12, revenue: 540, profit: 381.6, avg_price: 45, avg_cost: 13.2, margin_pct: 70.6 },
-    { cookie_id: 5, cookie_name: 'Avena con Canela & Nueces', units_sold: 14, revenue: 448, profit: 323.4, avg_price: 32, avg_cost: 8.9, margin_pct: 72.2 },
-    { cookie_id: 4, cookie_name: 'Doble Chocolate Fudge', units_sold: 10, revenue: 400, profit: 286, avg_price: 40, avg_cost: 11.4, margin_pct: 71.5 }
-  ];
+  const performance = summary?.cookie_performance || [];
 
   const maxUnits = Math.max(...performance.map((p) => p.units_sold), 1);
 
@@ -60,6 +55,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({ summary, cookies, 
           </p>
         </div>
       </div>
+
+      <PeriodReport />
 
       {/* Grid 1: Ranking & Margin breakdown */}
       <div className="grid-bento-hero">

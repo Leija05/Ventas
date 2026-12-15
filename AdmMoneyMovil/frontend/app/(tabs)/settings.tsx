@@ -18,6 +18,7 @@ import { BackendHeartbeat } from '../../src/components/ui/BackendHeartbeat';
 import { SwipeTabWrapper } from '../../src/components/ui/SwipeTabWrapper';
 import { AmbientBackdrop } from '../../src/components/ui/AmbientBackdrop';
 import { useAppStore } from '../../src/stores/app.store';
+import { MobileApiService } from '../../src/services/api';
 import { WhatsAppQrSettingsCard } from '../../src/components/settings/WhatsAppQrSettingsCard';
 import { GitHubUpdateCard } from '../../src/components/settings/GitHubUpdateCard';
 import { Ionicons } from '@expo/vector-icons';
@@ -103,6 +104,28 @@ export default function SettingsScreen() {
         'Error de Conexión',
         'Ocurrió una anomalía de red al contactar la nube. Intenta nuevamente.'
       );
+    }
+  };
+
+  const [repEmail, setRepEmail] = useState('');
+  const [repWeekly, setRepWeekly] = useState(false);
+  const [repMonthly, setRepMonthly] = useState(false);
+  useEffect(() => {
+    MobileApiService.getBusiness()
+      .then((b) => { setRepEmail(b.email || ''); setRepWeekly(!!b.report_weekly); setRepMonthly(!!b.report_monthly); })
+      .catch(() => {});
+  }, []);
+  const handleSaveReports = async () => {
+    const email = repEmail.trim();
+    if ((repWeekly || repMonthly) && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      Alert.alert('Correo requerido', 'Escribe un correo válido para recibir los reportes.');
+      return;
+    }
+    try {
+      await MobileApiService.saveBusiness({ email, report_weekly: repWeekly, report_monthly: repMonthly });
+      Alert.alert('Listo', 'Preferencias de reportes guardadas.');
+    } catch (e: any) {
+      Alert.alert('No se pudo guardar', e?.message || 'Intenta de nuevo.');
     }
   };
 
@@ -533,6 +556,30 @@ export default function SettingsScreen() {
               </View>
             )}
           </DoubleBezelCard>
+
+          <DoubleBezelCard>
+            <Text style={[styles.brandPreviewTitle, { color: colors.textMain }]}>Reportes por correo</Text>
+            <Text style={[styles.brandPreviewFooter, { color: colors.textMuted, marginBottom: 8 }]}>Recibe el resumen de ventas, gastos y productos más vendidos.</Text>
+            <TextInput
+              value={repEmail}
+              onChangeText={setRepEmail}
+              placeholder="correo@ejemplo.com"
+              placeholderTextColor={colors.textDim}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              style={{ borderWidth: 1, borderColor: colors.borderSubtle, borderRadius: 10, padding: 10, color: colors.textMain, marginBottom: 8 }}
+            />
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+              <Text style={{ color: colors.textMain }}>Reporte semanal (lunes)</Text>
+              <Switch value={repWeekly} onValueChange={setRepWeekly} />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <Text style={{ color: colors.textMain }}>Reporte mensual (día 1)</Text>
+              <Switch value={repMonthly} onValueChange={setRepMonthly} />
+            </View>
+            <Button title="Guardar reportes" variant="primary" onPress={handleSaveReports} />
+          </DoubleBezelCard>
+
 
           {/* 7. APP INFO & FIRMA DIGITAL */}
           <DoubleBezelCard style={styles.sectionCard}>

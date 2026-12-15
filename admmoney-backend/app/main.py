@@ -18,7 +18,7 @@ from .api.routers.expenses import router as expenses_router
 from .api.routers.cookies import router as cookies_router
 from .api.routers.orders import router as orders_router
 from .api.routers.scanner import router as scanner_router
-from .api.routers.analytics import router as analytics_router
+from .api.routers.analytics import router as analytics_router, reports_router
 from .api.routers.promotions import router as promotions_router
 from .api.routers.customers import router as customers_router
 from .api.routers.tickets import router as tickets_router
@@ -28,6 +28,8 @@ from .api.routers.public_orders import router as public_orders_router
 async def lifespan(app: FastAPI):
     # Startup: initialize database tables and seeds
     init_db()
+    from .services.report_delivery import start_scheduler
+    start_scheduler()
     yield
     # Shutdown
 
@@ -45,7 +47,7 @@ OPEN_PATHS = {"/health", "/api/health", "/admin", "/docs", "/openapi.json", "/re
 PUBLIC_GET_BY_CODE = {"/menu", "/pedir", "/api/public/menu", "/api/public/promotions", "/api/public/settings/whatsapp"}
 PUBLIC_POST_BY_CODE = {"/api/public/orders"}
 # PDF que el dueño abre desde la app (sin poder enviar cabeceras): acepta la llave por ?k=
-PDF_BY_KEY = {"/analytics/daily-summary/pdf", "/api/analytics/daily-summary/pdf"}
+PDF_BY_KEY = {"/analytics/daily-summary/pdf", "/api/analytics/daily-summary/pdf", "/api/reports/pdf"}
 TICKET_PREFIXES = ("/tickets/", "/api/tickets/", "/t/", "/api/t/")
 
 
@@ -134,6 +136,7 @@ app.include_router(cookies_router)
 app.include_router(orders_router)
 app.include_router(scanner_router)
 app.include_router(analytics_router)
+app.include_router(reports_router)
 app.include_router(promotions_router)
 app.include_router(customers_router)
 app.include_router(tickets_router)

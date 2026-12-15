@@ -18,6 +18,7 @@ import { AmbientBackdrop } from '../../src/components/ui/AmbientBackdrop';
 import { useAppStore } from '../../src/stores/app.store';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { PeriodReport } from '../../src/components/reports/PeriodReport';
 
 type PeriodFilter = 'all' | 'month' | 'week' | 'today';
 type ActiveReportView = 'cookies' | 'categories' | 'payments';
@@ -183,6 +184,8 @@ export default function AnalyticsScreen() {
               Balance neto, margen operativo y análisis detallado de ventas.
             </Text>
           </View>
+
+          <PeriodReport />
 
           {/* Time Filter Controls Bar */}
           <FadeSlideIn delay={30}>

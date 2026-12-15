@@ -35,8 +35,13 @@ def provider() -> str:
     return ""
 
 
+def _email_ok() -> bool:
+    from . import email_service
+    return bool(os.getenv("SELLER_EMAIL")) and email_service.configured()
+
+
 def configured() -> bool:
-    return provider() in ("callmebot", "cloud")
+    return provider() in ("callmebot", "cloud") or _email_ok()
 
 
 def _send_callmebot(text: str) -> None:
@@ -67,6 +72,10 @@ def _send_cloud(text: str) -> None:
 def send_now(text: str) -> None:
     """Envía y lanza error si falla (para la prueba del panel)."""
     prov = provider()
+    if prov not in ("callmebot", "cloud") and _email_ok():
+        from . import email_service
+        email_service.send(os.getenv("SELLER_EMAIL"), "MiPuesto: aviso", text)
+        return
     if prov == "callmebot":
         _send_callmebot(text)
     elif prov == "cloud":
@@ -83,7 +92,14 @@ def notify_seller(text: str) -> None:
     def run():
         try:
             send_now(text)
-        except (urllib.error.URLError, RuntimeError, OSError, ValueError) as error:
-            log.warning("No se pudo enviar el aviso de WhatsApp: %s", error)
+        except Exception as error:  # el aviso nunca debe afectar el pago
+            log.warning("No se pudo enviar el aviso al vendedor: %s", error)
+        # Además del WhatsApp, copia por correo si también está configurado
+        if provider() in ("callmebot", "cloud") and _email_ok():
+            try:
+                from . import email_service
+                email_service.send(os.getenv("SELLER_EMAIL"), "MiPuesto: aviso de pago", text)
+            except Exception as error:
+                log.warning("No se pudo enviar el aviso por correo: %s", error)
 
     threading.Thread(target=run, daemon=True).start()
