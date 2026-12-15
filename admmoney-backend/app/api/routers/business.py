@@ -3,7 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from ...services import business_service, license_service, purchase_service, admin_service
+from ...services import business_service, license_service, purchase_service, admin_service, notify_service
 
 router = APIRouter(prefix="/api", tags=["Negocio y Licencia"])
 
@@ -140,3 +140,16 @@ def license_admin_client(code: str, x_admin_key: Optional[str] = Header(default=
 def license_admin_suspend(code: str, payload: SuspendRequest, x_admin_key: Optional[str] = Header(default=None)):
     _admin(x_admin_key)
     return _admin_call(admin_service.set_suspended, code.upper(), payload.suspended)
+
+
+@router.post("/license/admin/notify-test")
+def license_admin_notify_test(x_admin_key: Optional[str] = Header(default=None)):
+    """Envía un WhatsApp de prueba a tu número para comprobar la configuración de avisos."""
+    _admin(x_admin_key)
+    if not notify_service.configured():
+        raise HTTPException(status_code=400, detail="No hay proveedor de avisos configurado (CALLMEBOT_APIKEY o WHATSAPP_CLOUD_*).")
+    try:
+        notify_service.send_now("✅ Prueba de avisos de MiPuesto: si lees esto, recibirás un mensaje cada vez que se confirme un pago.")
+    except Exception as error:
+        raise HTTPException(status_code=502, detail=f"No se pudo enviar: {error}")
+    return {"ok": True, "provider": notify_service.provider()}

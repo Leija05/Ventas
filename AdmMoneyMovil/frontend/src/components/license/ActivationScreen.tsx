@@ -155,7 +155,7 @@ export const ActivationScreen: React.FC = () => {
                   {tab === 'buy' ? (order ? (
                     <View style={{ gap: 8 }}>
                       <View style={styles.wait}><ActivityIndicator color={A} /><Text style={styles.text}>Esperando tu licencia… esta pantalla se activará sola.</Text></View>
-                      <Text style={styles.text}>{order.status === 'pendiente' ? '• Pedido enviado' : '✓ Pago confirmado'}{order.status === 'entregado' ? '\n✓ Licencia entregada' : ''}</Text>
+                      <Text style={styles.text}>{order.status === 'pendiente' ? '• Esperando confirmación del pago' : '✓ Pago confirmado'}{order.status === 'entregado' ? '\n✓ Licencia entregada' : ''}</Text>
                       <TouchableOpacity onPress={() => Linking.openURL(order.whatsapp_url)}><Text style={styles.link}>Abrir WhatsApp otra vez</Text></TouchableOpacity>
                       <TouchableOpacity onPress={() => setOrder(null)}><Text style={styles.link}>Cambiar de plan</Text></TouchableOpacity>
                     </View>
@@ -170,20 +170,29 @@ export const ActivationScreen: React.FC = () => {
                           </TouchableOpacity>
                         ))}
                       </View>
-                      <TextInput value={buyer} onChangeText={setBuyer} placeholder="Tu nombre o negocio (opcional)" placeholderTextColor="rgba(255,255,255,0.35)" maxLength={60} style={[styles.input, { minHeight: 0 }]} />
+                      <TextInput value={buyer} onChangeText={setBuyer} placeholder="Nombre de tu negocio" placeholderTextColor="rgba(255,255,255,0.35)" maxLength={60} style={[styles.input, { minHeight: 0 }]} />
                       {!!error && <View style={styles.err}><Ionicons name="alert-circle" size={16} color="#fecdd3" /><Text style={styles.errText}>{error}</Text></View>}
-                      {plans.find((p) => p.id === plan)?.card && (
-                        <TouchableOpacity disabled={!!buying} onPress={() => buy('tarjeta')} activeOpacity={0.85}>
-                          <LinearGradient colors={[A, B]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.button}>
-                            {buying === 'tarjeta' ? <ActivityIndicator color="#fff" /> : <><Ionicons name="card" size={18} color="#fff" /><Text style={styles.buttonText}>Pagar con tarjeta</Text></>}
-                          </LinearGradient>
-                        </TouchableOpacity>
-                      )}
-                      <TouchableOpacity disabled={!!buying} onPress={() => buy('whatsapp')} activeOpacity={0.85}>
-                        <LinearGradient colors={['#22c55e', '#16a34a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.button}>
-                          {buying === 'whatsapp' ? <ActivityIndicator color="#fff" /> : <><Ionicons name="logo-whatsapp" size={18} color="#fff" /><Text style={styles.buttonText}>Pedir por WhatsApp</Text></>}
-                        </LinearGradient>
-                      </TouchableOpacity>
+                      {(() => {
+                        const nameOk = buyer.trim().length >= 2;
+                        const cardOk = !!plans.find((p) => p.id === plan)?.card;
+                        return (
+                          <>
+                            <Text style={styles.step}>Elige cómo pagar</Text>
+                            <TouchableOpacity disabled={!!buying || !cardOk || !nameOk} onPress={() => buy('tarjeta')} activeOpacity={0.85} style={{ opacity: !cardOk || !nameOk ? 0.4 : 1 }}>
+                              <LinearGradient colors={[A, B]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.button}>
+                                {buying === 'tarjeta' ? <ActivityIndicator color="#fff" /> : <><Ionicons name="card" size={18} color="#fff" /><Text style={styles.buttonText}>Pagar con tarjeta</Text></>}
+                              </LinearGradient>
+                            </TouchableOpacity>
+                            <TouchableOpacity disabled={!!buying || !nameOk} onPress={() => buy('whatsapp')} activeOpacity={0.85} style={{ opacity: !nameOk ? 0.4 : 1 }}>
+                              <LinearGradient colors={['#22c55e', '#16a34a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.button}>
+                                {buying === 'whatsapp' ? <ActivityIndicator color="#fff" /> : <><Ionicons name="swap-horizontal" size={18} color="#fff" /><Text style={styles.buttonText}>Pagar por transferencia</Text></>}
+                              </LinearGradient>
+                            </TouchableOpacity>
+                            {!nameOk && <Text style={styles.foot}>Escribe el nombre de tu negocio para continuar.</Text>}
+                            {nameOk && !cardOk && <Text style={styles.foot}>La tarjeta no está disponible para este plan; usa transferencia.</Text>}
+                          </>
+                        );
+                      })()}
                     </View>
                   )) : (<>
                   <Text style={styles.step}>① Envía este código a tu proveedor</Text>

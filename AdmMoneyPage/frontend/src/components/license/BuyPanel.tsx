@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CreditCard, MessageCircle, Check, Loader2, AlertCircle, Clock, BadgeCheck, ArrowLeft, ExternalLink } from 'lucide-react';
+import { CreditCard, Landmark, MessageCircle, Check, Loader2, AlertCircle, Clock, BadgeCheck, ArrowLeft, ExternalLink } from 'lucide-react';
 import { FALLBACK_PLANS, Order, PlansResponse, createOrder, fetchPlans, getOrder, priceLabel, saveOrder, savedOrder } from './purchase';
 
 interface Props { initialPlan?: string; onToken: (token: string) => Promise<void> }
@@ -45,6 +45,7 @@ export const BuyPanel: React.FC<Props> = ({ initialPlan, onToken }) => {
   const plans = info?.plans ?? FALLBACK_PLANS;
   const chosen = plans.find((p) => p.id === plan) ?? plans[0];
   const cardOk = !!info?.card_enabled && chosen.card;
+  const nameOk = name.trim().length >= 2;
 
   const start = async (method: 'tarjeta' | 'whatsapp') => {
     setBusy(method); setError('');
@@ -65,7 +66,7 @@ export const BuyPanel: React.FC<Props> = ({ initialPlan, onToken }) => {
     const paid = order?.status === 'pagado' || order?.status === 'entregado';
     const steps = order?.method === 'tarjeta'
       ? [['Pedido creado', true], ['Pago confirmado', paid], ['Licencia entregada', order?.status === 'entregado']]
-      : [['Pedido enviado', true], ['Pago confirmado con tu proveedor', paid], ['Licencia entregada', order?.status === 'entregado']];
+      : [['Mensaje enviado a tu proveedor', true], ['Transferencia confirmada', paid], ['Licencia entregada', order?.status === 'entregado']];
     return (
       <div className="lg-buy">
         <div className="lg-wait"><Loader2 size={22} className="lg-spin" /><div><b>Esperando tu licencia…</b><span>Esta pantalla se activará sola; puedes dejarla abierta.</span></div></div>
@@ -74,6 +75,7 @@ export const BuyPanel: React.FC<Props> = ({ initialPlan, onToken }) => {
             <li key={i} className={ok ? 'ok' : ''}>{ok ? <BadgeCheck size={18} /> : <Clock size={18} />}{label as string}</li>
           ))}
         </ul>
+        {order?.method === 'whatsapp' && info?.transfer_info && <div className="lg-transfer"><b>Datos para transferir</b><pre>{info.transfer_info}</pre></div>}
         {order && (
           <div className="lg-two">
             {order.method === 'whatsapp' && <a className="lg-icon-btn" href={order.whatsapp_url} target="_blank" rel="noreferrer"><MessageCircle size={15} /> Abrir WhatsApp otra vez</a>}
@@ -98,20 +100,27 @@ export const BuyPanel: React.FC<Props> = ({ initialPlan, onToken }) => {
           </button>
         ))}
       </div>
-      <input className="lg-input" placeholder="Tu nombre o el de tu negocio (opcional)" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+      <label className="lg-label" htmlFor="lg-biz">Nombre de tu negocio</label>
+      <input id="lg-biz" className="lg-input" style={{ marginTop: '.3rem' }} placeholder="Ej. Tacos El Güero" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+      <div className="lg-pay-title">Elige cómo pagar</div>
       <AnimatePresence>{error && (
         <motion.div className="lg-err" role="alert" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
           <AlertCircle size={17} /><span>{error}</span>
         </motion.div>)}
       </AnimatePresence>
-      <button className="lg-btn" disabled={!!busy || !cardOk} onClick={() => start('tarjeta')}>
-        {busy === 'tarjeta' ? <Loader2 size={18} className="lg-spin" /> : <CreditCard size={18} />} Pagar con tarjeta <ExternalLink size={14} />
-      </button>
-      {!cardOk && <p className="lg-hint">{chosen.price === 0 ? 'La demo es gratuita: pídela por WhatsApp.' : 'El pago con tarjeta no está disponible por ahora.'}</p>}
-      <button className="lg-btn wa" disabled={!!busy} onClick={() => start('whatsapp')}>
-        {busy === 'whatsapp' ? <Loader2 size={18} className="lg-spin" /> : <MessageCircle size={18} />} Pedir por WhatsApp
-      </button>
-      <p className="lg-hint">Con tarjeta pagas seguro en Mercado Pago. Por WhatsApp acuerdas el pago con tu proveedor. En ambos casos recibes tu licencia aquí mismo.</p>
+      <div className="lg-pay">
+        <button className="lg-pay-opt" disabled={!!busy || !cardOk || !nameOk} onClick={() => start('tarjeta')}>
+          <span className="lg-pay-ico">{busy === 'tarjeta' ? <Loader2 size={20} className="lg-spin" /> : <CreditCard size={20} />}</span>
+          <b>Tarjeta</b><small>Pago seguro con Mercado Pago. Se confirma al instante.</small><ExternalLink size={14} className="lg-pay-go" />
+        </button>
+        <button className="lg-pay-opt wa" disabled={!!busy || !nameOk} onClick={() => start('whatsapp')}>
+          <span className="lg-pay-ico">{busy === 'whatsapp' ? <Loader2 size={20} className="lg-spin" /> : <Landmark size={20} />}</span>
+          <b>Transferencia</b><small>Te abrimos WhatsApp con tu negocio y plan para recibir los datos.</small><MessageCircle size={14} className="lg-pay-go" />
+        </button>
+      </div>
+      {!nameOk && <p className="lg-hint">Escribe el nombre de tu negocio para continuar.</p>}
+      {nameOk && !cardOk && <p className="lg-hint">{chosen.price === 0 ? 'La demo es gratuita: pídela por WhatsApp (opción Transferencia).' : 'El pago con tarjeta no está disponible por ahora; usa transferencia.'}</p>}
+      <p className="lg-hint">Al pagar recibes tu licencia aquí mismo y el sistema se activa solo.</p>
     </div>
   );
 };

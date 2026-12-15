@@ -2,7 +2,7 @@ import { APP_CONFIG } from '../../config/appConfig';
 import { deviceHeaders } from '../../lib/deviceKey';
 
 export interface PlanInfo { id: string; name: string; duration: string; price: number; card: boolean }
-export interface PlansResponse { plans: PlanInfo[]; card_enabled: boolean; whatsapp: string; currency: string }
+export interface PlansResponse { plans: PlanInfo[]; card_enabled: boolean; whatsapp: string; currency: string; transfer_info?: string }
 export interface Order { id: string; plan: string; amount: number; method: 'whatsapp' | 'tarjeta'; status: 'pendiente' | 'pagado' | 'entregado'; whatsapp_url: string; token?: string; checkout_url?: string }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {

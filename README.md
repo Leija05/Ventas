@@ -79,6 +79,16 @@ coincide con la tuya. Presiona **Crear / sincronizar llave pública** y **redesp
 
 ---
 
+### Avisos a tu WhatsApp y transferencia
+
+- **Transferencia:** el cliente escribe el nombre de su negocio y elige plan; se abre tu WhatsApp con el negocio, el plan y el monto ya escritos.
+  Si defines `TRANSFER_INFO` (banco, CLABE, titular) esos datos también aparecen en su pantalla de espera.
+- **Tarjeta:** al confirmarse el pago, el sistema te manda un WhatsApp con negocio, plan, monto y pedido (una sola vez por pago).
+  Configura **uno** de estos proveedores en el servidor:
+  - `CALLMEBOT_APIKEY` (gratis; activa tu número una vez en callmebot.com), o
+  - `WHATSAPP_CLOUD_TOKEN` + `WHATSAPP_CLOUD_PHONE_ID` (+ `WHATSAPP_CLOUD_TEMPLATE` si quieres que llegue aunque no hayas hablado con ese número en 24 h).
+  Sin proveedor el pago funciona igual, solo que no recibes el aviso. Para probar: `POST /api/license/admin/notify-test` con tu llave de administrador.
+
 ## Un solo servidor para todos tus clientes (multi-dispositivo)
 
 Todos tus clientes usan **tu** servidor y **tu** base de datos. Cada dispositivo (navegador o celular) genera una llave secreta

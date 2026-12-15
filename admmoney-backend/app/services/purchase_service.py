@@ -17,7 +17,7 @@ from typing import Optional
 
 from ..core.database import get_db
 from ..core.tenant import require_tenant
-from . import business_service, license_service
+from . import business_service, license_service, notify_service
 
 MP_API = "https://api.mercadopago.com"
 
@@ -65,6 +65,7 @@ def public_plans() -> dict:
         "plans": [{"id": key, **value, "card": bool(_mp_token()) and value["price"] > 0} for key, value in plans().items()],
         "card_enabled": bool(_mp_token()),
         "whatsapp": seller_whatsapp(),
+        "transfer_info": os.getenv("TRANSFER_INFO", "").strip(),
         "currency": "MXN",
     }
 
@@ -75,10 +76,15 @@ def _orders():
 
 def whatsapp_url(order: dict) -> str:
     plan = plans()[order["plan"]]
-    business = business_service.get_business()["name"]
-    paid = f"Ya pagué con tarjeta (pago {order.get('mp_payment_id')}).\n" if order["status"] == "pagado" else ""
-    text = (f"Hola, quiero la licencia {plan['name']} de MiPuesto.\n{paid}"
-            f"Pedido: {order['_id']}\nCódigo de instalación: {order['install_code']}\nNegocio: {business}")
+    negocio = order.get("name") or business_service.get_business()["name"]
+    precio = f"${order['amount']:,.0f} MXN" if order["amount"] else "gratis"
+    if order["status"] == "pagado":
+        head = f"Hola, ya pagué con tarjeta la licencia {plan['name']} de MiPuesto (pago {order.get('mp_payment_id')})."
+    elif order["method"] == "tarjeta":
+        head = f"Hola, intenté pagar con tarjeta la licencia {plan['name']} de MiPuesto y necesito ayuda."
+    else:
+        head = f"Hola, quiero pagar por transferencia la licencia {plan['name']} ({precio}) de MiPuesto."
+    text = f"{head}\nNegocio: {negocio}\nPedido: {order['_id']}\nCódigo de instalación: {order['install_code']}"
     return f"https://wa.me/{seller_whatsapp()}?text={urllib.parse.quote(text)}"
 
 
@@ -105,6 +111,9 @@ def create_order(plan: str, method: str, name: str = "", return_url: Optional[st
             raise PurchaseError("El pago con tarjeta aún no está disponible. Pide tu licencia por WhatsApp.")
         if amount <= 0:
             raise PurchaseError("Este plan es gratuito: pídelo por WhatsApp.")
+    name = " ".join((name or "").split())
+    if len(name) < 2:
+        raise PurchaseError("Escribe el nombre de tu negocio.")
     status = license_service.get_status()
     if status["active"]:
         raise PurchaseError("Este sistema ya está activado.")
@@ -114,11 +123,14 @@ def create_order(plan: str, method: str, name: str = "", return_url: Optional[st
     existing = _orders().find_one({"install_code": code, "plan": plan, "method": method, "status": "pendiente"})
     if existing:
         order = existing
+        if existing.get("name") != name[:60]:
+            _orders().update_one({"_id": existing["_id"]}, {"$set": {"name": name[:60]}})
+            order["name"] = name[:60]
     else:
         if _orders().count_documents({"status": "pendiente"}) >= MAX_PENDING:
             raise PurchaseError("Hay demasiados pedidos pendientes. Intenta más tarde o escribe por WhatsApp.")
         order = {"_id": secrets.token_hex(8), "plan": plan, "method": method, "amount": amount,
-                 "install_code": code, "name": " ".join(name.split())[:60], "status": "pendiente", "created": _now()}
+                 "install_code": code, "name": name[:60], "status": "pendiente", "created": _now()}
         _orders().insert_one(order)
 
     result = _public(order)
@@ -191,8 +203,14 @@ def _check_payment(payment: dict) -> bool:
     if float(payment.get("transaction_amount") or 0) + 0.001 < float(order["amount"]):
         return False
     if order["status"] == "pendiente":
-        _orders().update_one({"_id": order["_id"], "status": "pendiente"},
-                             {"$set": {"status": "pagado", "paid_at": _now(), "mp_payment_id": str(payment.get("id"))}})
+        done = _orders().update_one({"_id": order["_id"], "status": "pendiente"},
+                                    {"$set": {"status": "pagado", "paid_at": _now(), "mp_payment_id": str(payment.get("id"))}})
+        if done.modified_count:  # solo la primera confirmación avisa (el aviso de MP puede llegar repetido)
+            plan = plans().get(order["plan"], {"name": order["plan"]})
+            notify_service.notify_seller(
+                f"💳 Pago confirmado en MiPuesto\nNegocio: {order.get('name') or '—'}\nPlan: {plan['name']}\n"
+                f"Monto: ${order['amount']:,.0f} MXN\nPedido: {order['_id']}\nCódigo: {order['install_code']}\n"
+                "Entrégale su licencia en generar_licencia.py → Pedidos de compra.")
     return True
 
 
