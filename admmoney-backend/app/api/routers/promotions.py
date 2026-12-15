@@ -1,8 +1,7 @@
 from datetime import datetime
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query
 from ...core.database import get_db, get_next_sequence
-from ...core.time_utils import now_iso
 from ...models.schemas import (
     PromotionCreate,
     PromotionUpdate,
@@ -10,7 +9,6 @@ from ...models.schemas import (
     PromoCalculationRequest,
     PromoCalculationResponse
 )
-from ...services import auth_service
 
 router = APIRouter(prefix="/api/promotions", tags=["Promociones"])
 
@@ -82,10 +80,7 @@ def normalize_promo_doc(promo: dict) -> dict:
     return promo
 
 @router.get("", response_model=List[PromotionResponse])
-def get_promotions(
-    active_only: bool = False,
-    _user: dict = Depends(auth_service.require_roles("admin", "cashier")),
-):
+def get_promotions(active_only: bool = False):
     """
     Obtiene todas las promociones configuradas.
     Permite filtrar por activas para el menú de ventas y pedidos.
@@ -96,10 +91,7 @@ def get_promotions(
     return [normalize_promo_doc(doc) for doc in cursor]
 
 @router.get("/{promo_id}", response_model=PromotionResponse)
-def get_promotion(
-    promo_id: int,
-    _user: dict = Depends(auth_service.require_roles("admin", "cashier")),
-):
+def get_promotion(promo_id: int):
     db = get_db()
     promo = db.promotions.find_one({"id": promo_id}, {"_id": 0})
     if not promo:
@@ -107,16 +99,13 @@ def get_promotion(
     return normalize_promo_doc(promo)
 
 @router.post("", response_model=PromotionResponse, status_code=201)
-def create_promotion(
-    data: PromotionCreate,
-    _user: dict = Depends(auth_service.require_roles("admin")),
-):
+def create_promotion(data: PromotionCreate):
     """
     Crea una nueva promoción con alcance y reglas personalizadas por el usuario.
     """
     db = get_db()
     promo_id = get_next_sequence("promotions")
-    now_str = now_iso()
+    now_str = datetime.utcnow().isoformat()
     
     doc = data.model_dump()
     normalize_promo_doc(doc)
@@ -128,11 +117,7 @@ def create_promotion(
     return doc
 
 @router.put("/{promo_id}", response_model=PromotionResponse)
-def update_promotion(
-    promo_id: int,
-    data: PromotionUpdate,
-    _user: dict = Depends(auth_service.require_roles("admin")),
-):
+def update_promotion(promo_id: int, data: PromotionUpdate):
     """
     Actualiza los valores, alcance o vigencia de una promoción.
     """
@@ -154,10 +139,7 @@ def update_promotion(
     return normalize_promo_doc(updated)
 
 @router.patch("/{promo_id}/toggle", response_model=PromotionResponse)
-def toggle_promotion_status(
-    promo_id: int,
-    _user: dict = Depends(auth_service.require_roles("admin")),
-):
+def toggle_promotion_status(promo_id: int):
     """
     Activa o desactiva rápidamente una promoción (Switch on/off).
     """
@@ -177,10 +159,7 @@ def toggle_promotion_status(
     return normalize_promo_doc(updated)
 
 @router.delete("/{promo_id}")
-def delete_promotion(
-    promo_id: int,
-    _user: dict = Depends(auth_service.require_roles("admin")),
-):
+def delete_promotion(promo_id: int):
     """
     Elimina una promoción del catálogo.
     """
@@ -195,10 +174,7 @@ def delete_promotion(
     return {"message": "Promoción eliminada correctamente", "id": promo_id}
 
 @router.post("/calculate", response_model=PromoCalculationResponse)
-def calculate_promotion(
-    request: PromoCalculationRequest,
-    _user: dict = Depends(auth_service.require_roles("admin", "cashier")),
-):
+def calculate_promotion(request: PromoCalculationRequest):
     """
     Calcula el impacto financiero y descuento exacto de una promoción dada
     una lista de productos/productos y cantidades.

@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { deviceHeaders } from '../lib/deviceKey';
 import { APP_CONFIG } from '../config/appConfig';
 
 export interface Business { name: string; slogan: string; phone: string; logo: string }
@@ -19,8 +20,8 @@ const BusinessContext = createContext<Ctx | null>(null);
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${APP_CONFIG.API_BASE_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...init,
+    headers: { 'Content-Type': 'application/json', ...deviceHeaders() },
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'No se pudo completar la operación.');

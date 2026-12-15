@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../../stores/app.store';
+import { deviceHeaders } from '../../lib/deviceKey';
 import { useThemeColors, radii, spacing } from '../../theme';
 import { DoubleBezelCard } from '../ui/DoubleBezelCard';
 import { VectorQrCode } from '../ui/VectorQrCode';
@@ -29,6 +30,7 @@ export const WhatsAppQrSettingsCard: React.FC = () => {
     saveWhatsAppSettings,
     businessName,
   } = useAppStore();
+  const installCode = useAppStore((s) => s.license?.install_code || '');
 
   const [phone1, setPhone1] = useState(whatsappPhone1 || '');
   const [phone2, setPhone2] = useState(whatsappPhone2 || '');
@@ -56,7 +58,7 @@ export const WhatsAppQrSettingsCard: React.FC = () => {
   // Base URL para el portal web de pedidos en línea
   const apiHost = process.env.EXPO_PUBLIC_API_URL || 'https://ventas-backend-1bql.onrender.com';
   const cleanBaseUrl = apiHost.replace(/\/api\/?$/, '').replace(/\/+$/, '');
-  const webOrderUrl = `${cleanBaseUrl}/pedir?phone=${cleanPhone}&line=${defaultQrPhone}`;
+  const webOrderUrl = `${cleanBaseUrl}/pedir?phone=${cleanPhone}&line=${defaultQrPhone}&t=${installCode}`;
   const directWhatsAppUrl = buildWhatsAppLink(activePhone, customMessage);
 
   // URL activa que codifica el código QR según el modo seleccionado
@@ -73,9 +75,9 @@ export const WhatsAppQrSettingsCard: React.FC = () => {
 
     // Sincronizar también con la base de datos en la nube para el portal web
     try {
-      fetch(`${cleanBaseUrl}/api/public/settings/whatsapp`, {
+      deviceHeaders().then((dh) => fetch(`${cleanBaseUrl}/api/public/settings/whatsapp`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...dh },
         body: JSON.stringify({
           phone1,
           phone2,
@@ -83,7 +85,7 @@ export const WhatsAppQrSettingsCard: React.FC = () => {
           label2,
           defaultQrPhone,
         }),
-      }).catch(() => {});
+      })).catch(() => {});
     } catch {}
 
     setHasSavedFeedback(true);

@@ -23,6 +23,8 @@ Funciona con firmas digitales Ed25519: la **llave privada** se queda contigo y f
 el sistema solo trae la **llave pública**, que únicamente sirve para verificar. Nadie puede fabricar un token
 leyendo el código. Cada token queda ligado al **código de instalación** del cliente, así que no sirve en otra instalación.
 
+**Interfaz gráfica:** ejecuta `python herramientas_vendedor/generar_licencia.py` sin argumentos. Ahí escribes el cliente y su código de instalación, eliges permanente o con vencimiento, y al presionar *Generar licencia* el token se muestra y se copia al portapapeles. También trae el botón para crear las llaves y el historial de ventas. (Requiere tkinter; en Linux: `sudo apt install python3-tk`.)
+
 ### 1. Una sola vez: crear tus llaves
 
 ```bash
@@ -35,23 +37,37 @@ python herramientas_vendedor/generar_licencia.py crear-llaves
 
 > Hazlo **antes** de entregar el proyecto: sin llave pública el sistema no se puede activar.
 
-### 2. Por cada venta
+### 2. Por cada venta (ventana)
 
-1. El cliente instala el sistema y abre la app: verá la pantalla **“Activa tu sistema”** con su **código de instalación** (`XXXX-XXXX-XXXX-XXXX`).
-2. Te manda ese código.
-3. Generas su token:
+Ejecuta `python herramientas_vendedor/generar_licencia.py` sin argumentos:
 
-```bash
-# Licencia permanente
-python herramientas_vendedor/generar_licencia.py token --cliente "Burritos Don Pepe" --codigo 1A2B-3C4D-5E6F-7A8B
+1. Escribe el nombre del cliente y pega su **código de instalación** (el que ve en «Activa tu sistema»).
+2. Elige el **plan**: Demo (7 días), Trimestral, Semestral, Anual o Permanente.
+3. Presiona **Generar licencia**. Se copia solo el mensaje para el cliente, con el token incluido.
 
-# Licencia con vencimiento (30 días)
-python herramientas_vendedor/generar_licencia.py token --cliente "Burritos Don Pepe" --codigo 1A2B-3C4D-5E6F-7A8B --dias 30
-```
+Desde la misma ventana puedes ver todos tus clientes con su estado (activa, por vencer, vencida, desactivada),
+buscar, **renovar** (cambia de plan y la licencia anterior deja de valer), **desactivar / reactivar** y **eliminar**.
+También funciona por línea de comandos (`token`, `listar`, `desactivar`, `reactivar`, `eliminar`; usa `--help`).
 
-4. Le entregas el token (`MP1.…`). Lo pega en la pantalla de activación y el sistema queda listo.
+Todo se guarda en `~/.mipuesto_vendedor/` (llave privada, `clientes.json` y `revocados.json`).
 
-Cada token generado se anota en `~/.mipuesto_vendedor/ventas.csv` para tu control.
+### 3. Desactivar y eliminar licencias
+
+Las licencias son tokens que el sistema del cliente verifica solo, así que para desactivarlas a distancia el servidor del
+cliente consulta una lista de licencias desactivadas:
+
+1. Al desactivar o eliminar, la herramienta actualiza `revocados.json` (solo identificadores, sin nombres de clientes).
+2. Publica ese archivo en una dirección web tuya (por ejemplo, un archivo en GitHub o tu hosting).
+3. En el servidor de cada cliente define `LICENSE_REVOCATION_URL` con esa dirección.
+
+El servidor revisa la lista cada 10 minutos; si no puede consultarla, sigue con la última lista conocida. Sin esa URL
+configurada, desactivar solo queda anotado en tu registro. Los planes con vencimiento caducan solos sin necesitar nada de esto.
+
+### Si el cliente ve «Este servidor aún no está preparado para activarse»
+
+El servidor del cliente no tiene tu llave pública. Abre el generador: la franja superior te dice si la llave del proyecto
+coincide con la tuya. Presiona **Crear / sincronizar llave pública** y **redespliega el backend**, o bien pega tu llave
+(botón **Copiar llave pública**) en la variable de entorno `LICENSE_PUBLIC_KEY` del servidor.
 
 ### Cosas a tener en cuenta
 
@@ -62,6 +78,37 @@ Cada token generado se anota en `~/.mipuesto_vendedor/ventas.csv` para tu contro
   modificación del código por un programador.
 
 ---
+
+## Un solo servidor para todos tus clientes (multi-dispositivo)
+
+Todos tus clientes usan **tu** servidor y **tu** base de datos. Cada dispositivo (navegador o celular) genera una llave secreta
+al abrirse por primera vez y de ella sale su **código de instalación**. El código identifica a ese negocio: su licencia y todos sus datos
+(ventas, productos, gastos, pedidos…) quedan separados de los demás. El código es público (se lo mandas a tu proveedor/a ti mismo);
+la llave secreta nunca sale del dispositivo, así que conocer el código no permite ver datos.
+
+- **Panel de administrador:** abre `https://TU-SERVIDOR/admin` y escribe tu `LICENSE_ADMIN_KEY`. Ves cada dispositivo, su licencia,
+  ventas e ingresos, productos y compras, y puedes **desactivar o reactivar** una licencia al instante.
+- **Desactivar desde la herramienta:** si configuraste el servidor en `generar_licencia.py`, «Desactivar» también bloquea al cliente en el servidor.
+- Un negocio nuevo aparece en el panel cuando compra o activa su licencia.
+- Cambiar de navegador o borrar los datos del sitio crea otro dispositivo (otro código); la licencia ligada al código anterior no se transfiere.
+  La app móvil guarda la llave en el almacenamiento de la app: al reinstalarla también se genera un dispositivo nuevo.
+- Datos que ya existían antes de este cambio (sin dueño) no aparecen en ningún negocio.
+
+## Venta de licencias (tarjeta y WhatsApp)
+
+El cliente elige su plan en la pantalla de activación y tiene dos caminos:
+
+- **Pagar con tarjeta (Mercado Pago):** se abre el pago seguro; al aprobarse, el pedido pasa a «Pagado».
+- **Pedir por WhatsApp:** se abre un chat contigo con el plan, el pedido y su código de instalación ya escritos.
+
+En ambos casos la pantalla del cliente queda esperando. Tú abres `generar_licencia.py` → **Pedidos de compra**, eliges el pedido y
+presionas **Generar y entregar**: el token se crea con tu llave privada y llega solo a la pantalla del cliente, que se activa sin pegar nada.
+(Por línea de comandos: `servidor URL LLAVE`, `pedidos`, `entregar ID`.) La llave privada nunca sale de tu computadora.
+
+Variables del servidor (ver `admmoney-backend/.env.example`): `SELLER_WHATSAPP`, `MP_ACCESS_TOKEN`, `PUBLIC_API_URL`, `FRONTEND_URL`,
+`LICENSE_ADMIN_KEY` (la misma llave que escribes en «Pedidos de compra») y `LICENSE_PRICES` para cambiar precios (MXN).
+Sin `MP_ACCESS_TOKEN` el botón de tarjeta queda desactivado y solo funciona WhatsApp. En Mercado Pago, el pago se confirma
+consultando directamente su API (no se confía en el aviso recibido) y se verifica el monto.
 
 ## Instalación para un cliente
 

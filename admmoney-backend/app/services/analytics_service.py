@@ -1,6 +1,6 @@
 from typing import Dict, Any, List, Optional
+from datetime import date
 from ..core.database import get_db
-from ..core.time_utils import today_iso
 from .cookie_service import CookieService
 
 class AnalyticsService:
@@ -164,7 +164,7 @@ class AnalyticsService:
     def get_daily_summary(date_str: Optional[str] = None) -> Dict[str, Any]:
         db = get_db()
         if not date_str:
-            date_str = today_iso()
+            date_str = date.today().isoformat()
 
         sales = list(db.cookie_sales.find({"sale_date": date_str}, {"_id": 0}).sort("id", -1))
         expenses = list(db.expenses.find({"date": date_str}, {"_id": 0}))

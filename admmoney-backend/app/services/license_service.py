@@ -19,10 +19,11 @@ from pymongo import ReturnDocument
 
 from ..core import public_key
 from ..core.database import get_db
+from ..core.tenant import require_tenant
 
 PREFIX = "MP1"
 CACHE_SECONDS = 60
-_cache = {"at": 0.0, "doc": None}
+_cache: dict = {}
 REVOCATION_TTL = 600   # segundos entre consultas a la lista
 REVOCATION_RETRY = 60  # si falla, reintentar después de este tiempo
 _revoked = {"at": 0.0, "failed_at": 0.0, "ids": None}
@@ -33,17 +34,20 @@ def _unb64(text: str) -> bytes:
 
 
 def _document(refresh: bool = False) -> dict:
-    if refresh or not _cache["doc"] or time.time() - _cache["at"] > CACHE_SECONDS:
-        raw = secrets.token_hex(8).upper()
-        code = "-".join(raw[i:i + 4] for i in range(0, 16, 4))
-        _cache["doc"] = get_db().settings.find_one_and_update(
-            {"_id": "license"},
-            {"$setOnInsert": {"install_code": code, "token": ""}},
-            upsert=True,
-            return_document=ReturnDocument.AFTER,
-        )
-        _cache["at"] = time.time()
-    return _cache["doc"]
+    """Licencia del negocio actual. No se escribe nada hasta que haya compra o activación."""
+    tenant = require_tenant()
+    hit = _cache.get(tenant)
+    if refresh or not hit or time.time() - hit[0] > CACHE_SECONDS:
+        doc = get_db().settings.find_one({"_id": f"license:{tenant}"}) or {}
+        doc = {"install_code": tenant, "token": doc.get("token", ""), "suspended": bool(doc.get("suspended")),
+               "customer": doc.get("customer", "")}
+        _cache[tenant] = (time.time(), doc)
+        hit = _cache[tenant]
+    return hit[1]
+
+
+def invalidate(tenant: str) -> None:
+    _cache.pop(tenant, None)
 
 
 def _public_key_b64() -> str:
@@ -101,7 +105,9 @@ def get_status() -> dict:
     doc = _document()
     status = {"active": False, "install_code": doc["install_code"], "customer": None, "plan": None,
               "expires": None, "days_left": None, "message": "Falta activar el sistema."}
-    if doc.get("token"):
+    if doc.get("suspended"):
+        status["message"] = "Esta licencia fue desactivada. Contacta a tu proveedor."
+    elif doc.get("token"):
         try:
             data = verify_token(doc["token"], doc["install_code"])
         except ValueError as error:
@@ -116,6 +122,7 @@ def get_status() -> dict:
 def activate(token: str) -> dict:
     doc = _document(refresh=True)
     verify_token(token, doc["install_code"])
-    get_db().settings.update_one({"_id": "license"}, {"$set": {"token": "".join(token.split())}})
+    get_db().settings.update_one({"_id": f"license:{doc['install_code']}"},
+                                 {"$set": {"token": "".join(token.split()), "install_code": doc["install_code"]}}, upsert=True)
     _document(refresh=True)
     return get_status()

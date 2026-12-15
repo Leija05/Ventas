@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
+import { deviceHeaders, deviceKeySync } from '../lib/deviceKey';
 import {
   Expense,
   CookieProduct,
@@ -195,10 +196,15 @@ export interface BusinessInfo {
   logo: string;
 }
 
+export interface LicenseOrder {
+  id: string; plan: string; amount: number; method: 'whatsapp' | 'tarjeta';
+  status: 'pendiente' | 'pagado' | 'entregado'; whatsapp_url: string; token?: string; checkout_url?: string;
+}
+
 async function licenseCall<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_HOST}${endpoint}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...options,
+    headers: { 'Content-Type': 'application/json', ...(await deviceHeaders()) },
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -216,6 +222,18 @@ export class MobileApiService {
     return licenseCall<LicenseStatus>('/license/activate', { method: 'POST', body: JSON.stringify({ token }) });
   }
 
+  static getLicensePlans(): Promise<{ plans: { id: string; name: string; duration: string; price: number; card: boolean }[]; card_enabled: boolean }> {
+    return licenseCall('/license/plans');
+  }
+
+  static createLicenseOrder(plan: string, method: 'whatsapp' | 'tarjeta', name: string, returnUrl?: string): Promise<LicenseOrder> {
+    return licenseCall<LicenseOrder>('/license/orders', { method: 'POST', body: JSON.stringify({ plan, method, name, return_url: returnUrl }) });
+  }
+
+  static getLicenseOrder(id: string, sync = false): Promise<LicenseOrder> {
+    return licenseCall<LicenseOrder>(`/license/orders/${id}${sync ? '?sync=true' : ''}`);
+  }
+
   static getBusiness(): Promise<BusinessInfo> {
     return licenseCall<BusinessInfo>('/business');
   }
@@ -226,11 +244,12 @@ export class MobileApiService {
 
   private static async request<T>(endpoint: string, options?: RequestInit): Promise<T> {
     const res = await fetch(`${API_HOST}${endpoint}`, {
+      ...options,
       headers: {
         'Content-Type': 'application/json',
+        ...(await deviceHeaders()),
         ...(options?.headers || {})
-      },
-      ...options
+      }
     });
     if (!res.ok) {
       throw new Error(`API error: ${res.status}`);
@@ -334,6 +353,7 @@ export class MobileApiService {
 
       const res = await fetchWithTimeout(`${API_HOST}/scanner/upload`, {
         method: 'POST',
+        headers: await deviceHeaders(),
         body: formData,
       }, 25000);
 
@@ -638,7 +658,8 @@ export class MobileApiService {
 
   static getDailySummaryPdfUrl(date?: string): string {
     const query = date ? `?date=${encodeURIComponent(date)}` : '';
-    return `${API_HOST}/analytics/daily-summary/pdf${query}`;
+    // Se abre en el navegador (sin cabeceras): solo este PDF acepta la llave del dispositivo por ?k=
+    return `${API_HOST}/analytics/daily-summary/pdf${query}${query ? '&' : '?'}k=${deviceKeySync()}`;
   }
 }
 

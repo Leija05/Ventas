@@ -204,7 +204,7 @@ def create_sale_ticket_pdf(sale: Dict[str, Any], note: Optional[str] = None) -> 
     story.append(div_table)
     story.append(Spacer(1, 2*mm))
     
-    footer_p1 = Paragraph(f"¡Gracias por tu compra en {_biz()['name']}!", sub_style)
+    footer_p1 = Paragraph("¡Gracias por endulzar tu día con nosotros!", sub_style)
     footer_p2 = Paragraph(f"{_biz()['name']} • {_biz()['slogan']}", ParagraphStyle('F2', parent=sub_style, fontName='Helvetica-Bold', fontSize=7.5))
     story.append(footer_p1)
     story.append(Spacer(1, 1*mm))
@@ -557,77 +557,9 @@ def create_daily_summary_pdf(summary: Dict[str, Any], business_name: str = "") -
         story.append(div_table)
         story.append(Spacer(1, 2*mm))
         
-    footer_text = Paragraph(f"Resumen generado con {_biz()['name']} POS", ParagraphStyle('DSFoot', parent=styles['Normal'], fontName='Helvetica', fontSize=7, alignment=1, textColor=colors.HexColor('#64748B')))
+    footer_text = Paragraph("Resumen generado con Ventas", ParagraphStyle('DSFoot', parent=styles['Normal'], fontName='Helvetica', fontSize=7, alignment=1, textColor=colors.HexColor('#64748B')))
     story.append(footer_text)
     
-    doc.build(story)
-    pdf_bytes = buffer.getvalue()
-    buffer.close()
-    return pdf_bytes
-
-
-def create_cash_shift_pdf(shift: Dict[str, Any]) -> bytes:
-    buffer = BytesIO()
-    page_width = 80 * mm
-    page_height = 240 * mm
-
-    doc = SimpleDocTemplate(
-        buffer,
-        pagesize=(page_width, page_height),
-        leftMargin=5 * mm,
-        rightMargin=5 * mm,
-        topMargin=8 * mm,
-        bottomMargin=8 * mm,
-    )
-    styles = getSampleStyleSheet()
-    title_style = ParagraphStyle("CSTitle", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=12, leading=14, alignment=1, textColor=colors.HexColor("#0F172A"))
-    sub_style = ParagraphStyle("CSSub", parent=styles["Normal"], fontName="Helvetica", fontSize=8, leading=10, alignment=1, textColor=colors.HexColor("#475569"))
-    meta_style = ParagraphStyle("CSMeta", parent=styles["Normal"], fontName="Helvetica", fontSize=8, leading=11, textColor=colors.HexColor("#334155"))
-    meta_bold = ParagraphStyle("CSMetaBold", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=8, leading=11, textColor=colors.HexColor("#0F172A"))
-
-    biz = _biz()
-    curr = biz.get("currency", "MXN")
-    story = []
-    _logo = _logo_flowable(22 * mm, 22 * mm)
-    if _logo is not None:
-        story.append(_logo)
-        story.append(Spacer(1, 2 * mm))
-
-    story.append(Paragraph(biz["name"].upper(), title_style))
-    story.append(Paragraph(f"CORTE DE CAJA #{shift.get('id', '')}", sub_style))
-    story.append(Spacer(1, 2 * mm))
-
-    div_table = Table([["-------------------------------------------------"]], colWidths=[70 * mm])
-    div_table.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "CENTER"), ("TEXTCOLOR", (0, 0), (-1, -1), colors.HexColor("#CBD5E1")), ("FONTSIZE", (0, 0), (-1, -1), 7)]))
-    story.append(div_table)
-    story.append(Spacer(1, 2 * mm))
-
-    rows = [
-        [Paragraph("Estado:", meta_style), Paragraph("Cerrada" if shift.get("status") == "closed" else "Abierta", meta_bold)],
-        [Paragraph("Apertura:", meta_style), Paragraph(str(shift.get("opened_at", ""))[:16].replace("T", " "), meta_style)],
-        [Paragraph("Cierre:", meta_style), Paragraph(str(shift.get("closed_at") or "En curso")[:16].replace("T", " "), meta_style)],
-        [Paragraph("Cajero:", meta_style), Paragraph(str(shift.get("closed_by") or shift.get("opened_by") or "-"), meta_bold)],
-        [Paragraph("Fondo inicial:", meta_style), Paragraph(f"${float(shift.get('opening_cash', 0)):.2f} {curr}", meta_bold)],
-        [Paragraph("Ventas efectivo:", meta_style), Paragraph(f"${float(shift.get('cash_sales', 0)):.2f} {curr}", meta_bold)],
-        [Paragraph("Ventas tarjeta:", meta_style), Paragraph(f"${float(shift.get('card_sales', 0)):.2f} {curr}", meta_style)],
-        [Paragraph("Transferencias:", meta_style), Paragraph(f"${float(shift.get('transfer_sales', 0)):.2f} {curr}", meta_style)],
-        [Paragraph("Entradas caja:", meta_style), Paragraph(f"+${float(shift.get('cash_in', 0)):.2f}", meta_style)],
-        [Paragraph("Retiros / gastos efec.:", meta_style), Paragraph(f"-${float(shift.get('cash_out', 0)) + float(shift.get('cash_expenses', 0)):.2f}", meta_style)],
-        [Paragraph("Efectivo esperado:", meta_bold), Paragraph(f"${float(shift.get('expected_cash', 0)):.2f} {curr}", meta_bold)],
-    ]
-    if shift.get("counted_cash") is not None:
-        rows.append([Paragraph("Efectivo contado:", meta_bold), Paragraph(f"${float(shift.get('counted_cash', 0)):.2f} {curr}", meta_bold)])
-        diff = float(shift.get("difference") or 0.0)
-        rows.append([Paragraph("Diferencia:", meta_bold), Paragraph(f"{'+' if diff > 0 else ''}${diff:.2f} {curr}", meta_bold)])
-
-    tbl = Table(rows, colWidths=[38 * mm, 32 * mm])
-    tbl.setStyle(TableStyle([("ALIGN", (1, 0), (1, -1), "RIGHT"), ("TOPPADDING", (0, 0), (-1, -1), 1.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5)]))
-    story.append(tbl)
-    story.append(Spacer(1, 3 * mm))
-    story.append(div_table)
-    story.append(Spacer(1, 2 * mm))
-    story.append(Paragraph("Generado con MiPuesto POS", sub_style))
-
     doc.build(story)
     pdf_bytes = buffer.getvalue()
     buffer.close()

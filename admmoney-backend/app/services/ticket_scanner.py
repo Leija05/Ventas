@@ -12,8 +12,7 @@ from typing import Dict, Any, List, Optional, Tuple
 
 from PIL import Image, ImageOps, ImageEnhance, ImageFilter
 
-from ..core.config import UPLOAD_DIR, GEMINI_API_KEY, OCR_SPACE_API_KEY
-from ..core.time_utils import today_iso
+from ..core.config import UPLOAD_DIR, GEMINI_API_KEY
 from ..models.schemas import ReceiptScanResponse, ReceiptItem
 
 MERCHANT_KEYWORDS = [
@@ -122,7 +121,7 @@ def detect_date(text: str) -> str:
         if 1 <= int(m) <= 12 and 1 <= int(d) <= 31:
             return f"{y}-{m}-{d}"
 
-    return today_iso()
+    return date.today().isoformat()
 
 def detect_total(text: str) -> float:
     patterns = [
@@ -312,7 +311,7 @@ def scan_with_gemini(image_bytes: bytes, api_key: str) -> Optional[ReceiptScanRe
             req = urllib.request.Request(
                 url,
                 data=req_data,
-                headers={"Content-Type": "application/json", "User-Agent": "MiPuestoScanner/2.1"},
+                headers={"Content-Type": "application/json", "User-Agent": "AdmMoneyAI/2.0"},
                 method="POST"
             )
             with urllib.request.urlopen(req, timeout=18) as resp:
@@ -378,7 +377,7 @@ def scan_with_gemini(image_bytes: bytes, api_key: str) -> Optional[ReceiptScanRe
 
                 return ReceiptScanResponse(
                     merchant=str(parsed_data.get("merchant") or "Ticket Registrado").strip(),
-                    date=str(parsed_data.get("date") or today_iso()).strip(),
+                    date=str(parsed_data.get("date") or date.today().isoformat()).strip(),
                     total_amount=round(total_amt, 2),
                     subtotal=round(subtotal, 2),
                     tax=round(tax, 2),
@@ -397,15 +396,11 @@ def scan_with_gemini(image_bytes: bytes, api_key: str) -> Optional[ReceiptScanRe
 def scan_with_ocr_space(image_bytes: bytes) -> str:
     """
     Escaneo secundario con API OCR.Space usando la imagen previamente optimizada (< 400KB).
-    Solo se ejecuta si OCR_SPACE_API_KEY está configurada en el servidor.
     """
-    api_key = (OCR_SPACE_API_KEY or os.getenv("OCR_SPACE_API_KEY", "")).strip()
-    if not api_key:
-        return ""
     try:
         b64_img = f"data:image/jpeg;base64,{base64.b64encode(image_bytes).decode('utf-8')}"
         post_data = urllib.parse.urlencode({
-            'apikey': api_key,
+            'apikey': 'K88346086088957',
             'base64Image': b64_img,
             'language': 'spa',
             'isOverlayRequired': False,
@@ -413,7 +408,7 @@ def scan_with_ocr_space(image_bytes: bytes) -> str:
         }).encode('utf-8')
 
         req = urllib.request.Request('https://api.ocr.space/parse/image', data=post_data)
-        req.add_header('User-Agent', 'MiPuestoOCR/2.1')
+        req.add_header('User-Agent', 'AdmMoneyOCR/2.0')
         with urllib.request.urlopen(req, timeout=14) as resp:
             ocr_res = json.loads(resp.read().decode('utf-8'))
             if ocr_res.get('ParsedResults'):
@@ -455,7 +450,7 @@ def corroborate_ai_and_algorithm(
             return algo_res
         return ReceiptScanResponse(
             merchant="Ticket de Compra",
-            date=today_iso(),
+            date=date.today().isoformat(),
             total_amount=0.0,
             subtotal=0.0,
             tax=0.0,
@@ -527,7 +522,7 @@ def corroborate_ai_and_algorithm(
 
     return ReceiptScanResponse(
         merchant=final_merchant,
-        date=ai_res.date or algo_res.date or today_iso(),
+        date=ai_res.date or algo_res.date or date.today().isoformat(),
         total_amount=round(final_total, 2),
         subtotal=round(subtotal, 2),
         tax=round(tax, 2),

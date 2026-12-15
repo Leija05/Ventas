@@ -3,9 +3,10 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, KeyRound, Copy, Check, ShieldCheck, Zap, WifiOff, RefreshCw, AlertCircle, Loader2, ArrowRight, Store, Receipt, BarChart3, Lock } from 'lucide-react';
 import { useBusiness } from '../../context/BusinessContext';
 import { Landing } from './Landing';
+import { BuyPanel } from './BuyPanel';
 import './license.css';
 
-const WORDS = ['arrancar.', 'vender más.', 'crecer.', 'cobrar fácil.'];
+const WORDS = ['arrancar.', 'vender.', 'crecer.', 'cobrar.'];
 const FEATURES = [
   { icon: Receipt, title: 'Ventas rápidas', text: 'Cobra y emite tickets en segundos.' },
   { icon: BarChart3, title: 'Reportes claros', text: 'Sabe cuánto ganas cada día.' },
@@ -22,7 +23,10 @@ export const LicenseGate: React.FC<{ children: React.ReactNode }> = ({ children 
   const [copied, setCopied] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [shake, setShake] = useState(0);
-  const [view, setView] = useState<'landing' | 'activate'>('landing');
+  const returning = typeof window !== 'undefined' && (new URLSearchParams(window.location.search).has('pedido') || !!(() => { try { return localStorage.getItem('mp-order'); } catch { return null; } })());
+  const [view, setView] = useState<'landing' | 'activate'>(returning ? 'activate' : 'landing');
+  const [tab, setTab] = useState<'token' | 'buy'>(returning ? 'buy' : 'token');
+  const [planPick, setPlanPick] = useState<string | undefined>();
   const [wi, setWi] = useState(0);
   const [total, setTotal] = useState(0);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
@@ -48,7 +52,7 @@ export const LicenseGate: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [license]);
 
   if (license?.active && !celebrate) return <>{children}</>;
-  if (view === 'landing' && !celebrate) return <Landing name={business.name} logo={business.logo} onActivate={() => { setView('activate'); window.scrollTo(0, 0); }} />;
+  if (view === 'landing' && !celebrate) return <Landing name={business.name} logo={business.logo} onActivate={(plan?: string) => { setView('activate'); setTab(plan ? 'buy' : 'token'); setPlanPick(plan); window.scrollTo(0, 0); }} />;
 
   const submit = async () => {
     if (busy || token.trim().length < 10) return;
@@ -137,6 +141,14 @@ export const LicenseGate: React.FC<{ children: React.ReactNode }> = ({ children 
                   </>
                 ) : (
                   <>
+                    <div className="lg-tabs" role="tablist">
+                      <button role="tab" aria-selected={tab === 'buy'} className={tab === 'buy' ? 'on' : ''} onClick={() => setTab('buy')}>{tab === 'buy' && <motion.span layoutId="lgtab" className="lg-pill-bg" />}Comprar licencia</button>
+                      <button role="tab" aria-selected={tab === 'token'} className={tab === 'token' ? 'on' : ''} onClick={() => setTab('token')}>{tab === 'token' && <motion.span layoutId="lgtab" className="lg-pill-bg" />}Ya tengo mi token</button>
+                    </div>
+                    {tab === 'buy' ? (
+                      <BuyPanel initialPlan={planPick} onToken={async (t) => { setCelebrate(true); try { await activate(t); } catch (e) { setCelebrate(false); throw e; } }} />
+                    ) : (
+                  <>
                     <div className="lg-step"><span className="lg-num">1</span> Envía este código a tu proveedor</div>
                     <div className="lg-code">
                       <code>{license.install_code}</code>
@@ -162,6 +174,8 @@ export const LicenseGate: React.FC<{ children: React.ReactNode }> = ({ children 
                       {busy ? <><Loader2 size={18} className="lg-spin" /> Activando…</> : <><Zap size={18} /> Activar ahora <ArrowRight size={18} /></>}
                     </button>
                     <div className="lg-foot"><Lock size={13} /> Licencia firmada digitalmente <ShieldCheck size={13} /> Solo funciona en este equipo</div>
+                  </>
+                    )}
                   </>
                 )}
               </motion.div>

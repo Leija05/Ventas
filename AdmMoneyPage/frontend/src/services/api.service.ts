@@ -15,6 +15,7 @@ import {
   PromoCalculationResult,
   DailySummary
 } from "../lib/types";
+import { deviceHeaders } from '../lib/deviceKey';
 import { APP_CONFIG, isMockDataEnabled, setMockDataEnabled } from "../config/appConfig";
 import { mockRepository } from "./mockData";
 
@@ -42,11 +43,12 @@ class ApiService {
   private static async request<T>(endpoint: string, options?: RequestInit): Promise<T> {
     try {
       const response = await fetch(`${this.apiBase}${endpoint}`, {
+        ...options,
         headers: {
           "Content-Type": "application/json",
+          ...deviceHeaders(),
           ...(options?.headers || {})
-        },
-        ...options
+        }
       });
 
       if (!response.ok) {
@@ -147,6 +149,7 @@ class ApiService {
 
     const res = await fetch(`${this.apiBase}/scanner/upload`, {
       method: "POST",
+      headers: deviceHeaders(),
       body: formData
     });
 
